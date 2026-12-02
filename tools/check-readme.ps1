@@ -3435,10 +3435,15 @@ function Get-PageShape {
 # The library packages -- the ones that are not executables. The executables
 # are applications; the packages are what a reader can depend on. The
 # module's own manifest is not a package either.
+#
+# The vendored trees are pruned: .mooncakes/ and .repos/ are other people's
+# source, re-fetched on demand, and a package in either of them is not a
+# package of this module. Counting them made the tree hold 163 packages
+# where it holds two, and the document was right and the gate was wrong.
 function Get-PackageCount {
   $count = 0
   foreach ($dir in (Get-ChildItem $PWD -Directory)) {
-    if ($dir.Name -in @('_build', '.mooncakes', '.git')) { continue }
+    if ($dir.Name -in @('_build', '.mooncakes', '.repos', '.git')) { continue }
     foreach ($m in (Get-ChildItem $dir.FullName -Filter 'moon.pkg' -File -Recurse)) {
       $text = [System.IO.File]::ReadAllText($m.FullName, $enc)
       if ($text -notmatch 'pkgtype\(kind: "executable"\)') { $count++ }

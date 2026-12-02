@@ -592,9 +592,10 @@ if ($referencesChecked -eq 0) {
 #
 # The links are read from every document the repository ships, apart from the
 # README: the README has a gate of its own, and a fact is watched in one
-# place only. The vendored dependency cache and the build output are pruned --
-# they are not documents of this project, and a broken link in somebody else's
-# cache is not this project's rot.
+# place only. The vendored dependency caches and the build output are pruned
+# -- they are not documents of this project, and a broken link in somebody
+# else's cache is not this project's rot. That is .mooncakes/ and .repos/:
+# both are other people's source, re-fetched on demand.
 #
 # A link is RELATIVE when it does not begin with a scheme, so a link to a
 # page on the web is left alone. A fragment is dropped: `page.md#section`
@@ -612,8 +613,9 @@ function Get-DocFiles {
     $dir = [string]$stack.Pop()
     foreach ($item in @(Get-ChildItem -Path $dir -Force -ErrorAction SilentlyContinue)) {
       if ($item.PSIsContainer) {
-        if ($item.Name -eq '.mooncakes' -or $item.Name -eq '_build' -or
-            $item.Name -eq '.git' -or $item.Name -eq 'node_modules') { continue }
+        if ($item.Name -eq '.mooncakes' -or $item.Name -eq '.repos' -or
+            $item.Name -eq '_build' -or $item.Name -eq '.git' -or
+            $item.Name -eq 'node_modules') { continue }
         $stack.Push($item.FullName)
       } else {
         $ext = $item.Extension.ToLowerInvariant()
@@ -3151,13 +3153,19 @@ Test-Sets 'page decoder keys' $treePageDecoderKeys (Get-DocPageDecoderKeys)
 # the runtime order, which sent a reader looking for the router before the
 # static files -- the opposite of what happens.
 #
-# The rule was read from moonback 0.8.10: module.mbt appends each middleware to
+# The rule was read from moonback 0.8.11: module.mbt appends each middleware to
 # the app's list, middleware.mbt chains that list in declaration order and
 # compose() puts the current middleware in front, and app.mbt gives the chain
 # the router as the handler. The pin is watched, so a different moonback
 # cannot change the answer without the rule being read again.
+#
+# It was read again at 0.8.11 -- the version the tree now pins -- and the answer
+# did not change: module.mbt:210 pushes onto the list, middleware.mbt:57 puts
+# the current middleware in front of the other, middleware.mbt:66 chains in
+# declaration order, and app.mbt:55 hands the router to the chain as the
+# handler. So the order is the same and only the pin moved.
 
-$chainRuleMoonback = '0.8.10'
+$chainRuleMoonback = '0.8.11'
 $chainFlows = 'architecture/flows.md'
 $chainGraph = 'architecture/flows.dot'
 

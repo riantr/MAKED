@@ -30,8 +30,8 @@ Three layers sit on that ring:
 | **Society** | The collective as a communicative whole — 13 positions × 8 phases × 28 transitions, from [riantr/pyroduct](https://mooncakes.io/docs/riantr/pyroduct@0.1.35) |
 
 The state machine is `riantr/pyroduct@0.1.35`. The front end is
-[rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.17.0), the server is a
-Flask-style micro-framework on [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.10),
+[rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.18.0), the server is a
+Flask-style micro-framework on [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.11),
 and the storage is SQLite.
 
 Everything a person would want to change is a **file**: the machine, the table that says what
@@ -165,6 +165,46 @@ The server and the agent's server are executables in this repository rather
 than packages, because they are applications: they open a database and they
 listen on a port.
 
+## Capabilities and boundaries
+
+The loop, the API, the storage, the pages and the agent's server — that is the
+whole surface. What follows is what each part does and where it stops, so that a
+reader can tell before building on it whether a gap is one they can live with.
+
+| Area | What it does | Where the boundary is |
+|---|---|---|
+| The loop | moves a position when the transition table says it may, and names the rule that said so | it never guesses: a pair the table cannot move is `Block`, and a branch the table declines to choose between stays undecided until you name a target |
+| The machine | reads a machine file, runs on it, and can be swapped while the server runs | it is data and not a program: the only way to make a blocked pair move is to change the file |
+| The corpus | reads arxiv, an RSS feed, or a folder of your own files | it reads the corpus it is given and nothing else — it does not search, and it does not follow a link out of a document |
+| The collective | the society layer, with its own vocabulary file and the gaps it reports out loud | the vocabulary file is written in English; the Chinese names it answers with are pyroduct's own |
+| The causal estimate | DoubleML: the treatment, the outcome, the controlled variables, the balance table, the overlap and the sensitivity | it is an estimate over the corpus you gave it, and it reports what it rests on rather than a conclusion |
+| The pages and the workspace | ten pages, and records you write, correct and remove | there is no auth: anyone who can reach the port can read and delete every entry |
+| The agent's server | seven tools over the protocol, and the same questions over plain HTTP | it answers for this server alone — it is not a client of anybody else's |
+| The browser app | one single-page app that routes among the ten pages, served by the same process | no second web server and no CORS configuration: the API and the pages are one origin |
+
+### What is not implemented
+
+The absences a reader should know about before they build on this:
+
+- **No authentication and no authorisation.** `backend/api.mbt` says so at the top of
+  the file. It is the first thing to change before the server is exposed beyond a local
+  process.
+- **No calls to any model.** Nothing in the tree talks to a language model: there is no
+  provider client, no API key and no prompt anywhere in it. The machine is a transition
+  table and the sentences are written in the source, not generated. That is what makes
+  the answers reproducible, and it is also why the loop cannot improvise.
+- **Two languages, not a localisation framework.** English and Chinese, and the interface
+  answers in one of them. A third language is a new vocabulary file and a new set of
+  words in the source: the switch itself is a two-case enum.
+- **No hosted demo.** Nothing in the tree puts MAKED on a public host. The
+  `Dockerfile` and `docker-compose.yml` run it locally, and the ways in are those or
+  `moon run` from source.
+- **No second machine to be measured against.** The loop is one machine over one corpus.
+  There is no duel, no opponent, and no endpoint that runs two machines over the same
+  documents.
+- **No streaming.** Every answer is a complete answer, and the export is a whole
+  document rather than the beginning of one.
+
 ## Install
 
 ### As a MoonBit package
@@ -210,7 +250,7 @@ docker run --rm -p 8080:8080 -v maked-data:/data ghcr.io/riantr/maked:latest
 > A package on ghcr.io is private until someone says otherwise, and only the owner can say
 > it: **Settings → Package settings → Change visibility → Public**, once, for `riantr/maked`.
 
-Every release also carries a ready-to-run build for three platforms, with the browser files
+The release workflow also builds a ready-to-run build for three platforms, with the browser files
 beside the executable:
 
 | Platform | Asset |
@@ -224,9 +264,23 @@ The agent's server is in the same directory, for an agent that drives MAKED inst
 person. `RUN.txt` inside the archive says the same thing. Downloads:
 <https://github.com/riantr/MAKED/releases>
 
+**v0.1.9 carries no archive.** The workflow builds the three of them and stages the
+agent's server in each one, but the run that cut the release was cancelled on the macOS
+job — the `macos-14` arm64 runner is not available on this account — and a cancelled
+build attaches nothing. The three archives are one re-run away and need no change to the
+code:
+
+```bash
+gh run rerun 42629742065 --failed
+```
+
+Until that run has happened, the docker image above and `moon run` are the ways in. The
+workflow is what this table describes; the state of one release page is a fact about
+that page, and it is written down here rather than left for a reader to discover.
+
 ### What the release was checked on
 
-`moon 0.1.20261102` (`moonc v0.10.19`) — the toolchain this tree is written
+`moon 0.1.20261126` (`moonc v1.0.0-rc1`) — the toolchain this tree is written
 against, and the one every number in this file was measured on.
 
 The workflow installs the toolchain from the official install script, which
@@ -240,22 +294,35 @@ That is the toolchain this release was **verified** against, not a tested
 **minimum**: no older toolchain has been exercised here, and quoting a lower
 bound nobody ran would be a claim, not a fact.
 
-The release is checked by six jobs, and the same six run on every push:
+Every push to `master` and every pull request is checked by six jobs:
 
 | Job | What it does |
 |---|---|
-| `Test` | the backend and the frontend suites |
-| `Gates` | the formatter, the mutation anchors, the typos gate, and the two document gates |
-| `Build (native)` | the server and the agent's server, released |
+| `Test` | the backend and the frontend suites, and this file's numbers against the tree |
+| `Gates` | the contract tests, the component tests, the static analysis, the dynamic analysis, the dependency check, and the two document gates |
+| `Build (native)` | the server and the agent's server, compiled |
 | `Build (js)` | the browser bundle |
 | `Integration` | the suite against a server that is really running |
-| `Container` | the image, pushed to `ghcr.io/riantr/maked` |
+| `Container` | the image, built, started and asked a question |
 
-The dependencies were checked against the registry **before** the release, not
-after: eight of them moved to their newest published versions, the whole gate
-suite was run again with them, and this file was written afterwards. A release
-measured against an older pin is a release measured against something nobody
-ships.
+The release is a second workflow, and it runs on a tag rather than on a push: it
+publishes the module, builds the three archives, attaches them to the release
+page, and pushes the image to `ghcr.io/riantr/maked`.
+
+Nine of the eighteen gates in `ci.sh` are not in that workflow: the two type
+checks, the formatter, the dependency tree, the coverage, the benchmark, the
+proofs, the behaviour scenarios and the small mutation gate. `ci.sh` is what a
+local run and a contributor's own machine use.
+
+The dependencies are checked against the registry rather than left to rot. Nine of
+the ten pins moved to their newest published versions, the whole gate suite was run
+again with them, and this file was written afterwards. A release measured against
+an older pin is a release measured against something nobody ships.
+
+Those nine pins moved after v0.1.9 was cut: the published release carries the
+version of each dependency it was built against, and a published version is
+immutable. The tree in this repository is therefore one step ahead of the release,
+and it is the tree the gates run against and the tree this file describes.
 
 That check now runs **inside the release**, and there it is a failure rather
 than a warning. `tools/dep-check.sh --strict` asks the registry for the current
@@ -276,10 +343,12 @@ which goes through the gates like any other.
 
 Six changes, and **none of them breaks the published surface**:
 
-- **The agent's server ships.** `cmd/mcp` was built by the tree and tested by
-  the suite, but the release workflow built only `cmd/web` and `cmd/server`, so
-  an agent user had to compile the MCP server themselves. It is in the release
-  assets now, and the table that names those assets says so.
+- **The release now builds the agent's server.** `cmd/mcp` was built by the tree and
+  tested by the suite, but the release workflow built only `cmd/web` and `cmd/server`,
+  so an agent user had to compile the MCP server themselves. The workflow now builds it
+  and stages it in every archive, and the table that names those assets says so.
+  v0.1.9's release page has no archive attached yet — the macOS runner was
+  unavailable — so the three of them are one re-run away.
 - **The reader can change the machine from the page.** `PUT /api/model` and a
   machine panel on the index page: which machine is running, the machines the
   server can offer, the folder a machine file of the reader's own goes in, and
@@ -864,7 +933,8 @@ The gates that matter most are the two that check the tests themselves: `moon fm
 formatter has since re-wrapped stops matching — the mutation then never happens and the
 suite reports a survivor that is really a claim about nothing), and
 `tools/check-mutation-anchors.ps1` (an anchor that does not occur in the file is a guard
-that cannot fail).
+that cannot fail). The first is one of the eighteen gates in `ci.sh`; the second is run by
+hand, before the batteries that would report its misses as survivors.
 
 Contributions should keep the three rules that the rest of the project rests on: a file that
 cannot be read is refused rather than half-read; a rule that names a slot the machine does
@@ -920,7 +990,8 @@ instead, on the port you name.
 
 > The agent's server **is** in the published release artifacts: the archive carries the web
 > server, the browser bundle and the agent's server. Unpack it and an agent can drive MAKED
-> over MCP without a toolchain.
+> over MCP without a toolchain. (v0.1.9's release page carries no archive yet — the macOS
+> runner was unavailable; the table under **Install** names the archives the workflow builds.)
 
 Two things about this protocol version are worth knowing before you wire it up:
 
@@ -1159,17 +1230,19 @@ $ curl -s http://127.0.0.1:8735/mcp \
 ## Gates and drift detectors
 
 `moon fmt --check`, the two `moon check` targets, the backend and the frontend
-suites, and `typos` on the prose are the baseline. The rest run on top of that,
-because a green suite says nothing about a claim written in prose:
+suites, and `typos` on the prose are the baseline. A green suite says nothing
+about a claim written in prose, so the detectors below run on top of that. The
+last column says where each one runs, because a detector nobody runs is a
+sentence nobody checks:
 
-| Detector | Catches |
-|---|---|
-| `tools/check-readme.sh` and `tools/check-readme.ps1` | a number, a listing or a path this file states and the tree does not have |
-| `tools/check-docs.sh` and `tools/check-docs.ps1` | the same, for the architecture documents, their graphs and their evidence tables |
-| `tools/check-mutation-anchors.ps1` | an anchor that names a line the code has left behind — a guard that cannot fail, and a survivor that means nothing |
-| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for |
-| `tools/integration-test.ps1` | a claim about the running server, checked against a server that is really running |
-| `tools/dep-check.sh` | a pin that has moved under the version that names it — a warning on a push, a failure on a release |
+| Detector | Catches | Where it runs |
+|---|---|---|
+| `tools/check-readme.sh` and `tools/check-readme.ps1` | a number, a listing or a path this file states and the tree does not have | the CI, on every push |
+| `tools/check-docs.sh` and `tools/check-docs.ps1` | the same, for the architecture documents, their graphs and their evidence tables | the CI, on every push |
+| `tools/check-mutation-anchors.ps1` | an anchor that names a line the code has left behind — a guard that cannot fail, and a survivor that means nothing | by hand |
+| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for | by hand — they rewrite the source and re-run the suites 229 times |
+| `tools/integration-test.ps1` | a claim about the running server, checked against a server that is really running | the CI, on every push |
+| `tools/dep-check.sh` | a pin that has moved under the version that names it — a warning on a push, a failure on a release | the CI, on every push |
 
 The two document gates are twins: the same invariant written twice, once in
 bash and once in PowerShell, because the CI runner is ubuntu and carries bash,
@@ -1200,15 +1273,57 @@ form fields are not demanded to carry rules they do not need.
 | Mutation anchors | 229 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
 | CI gates | 18 | `ci.sh` |
 
-### Running the tests
+The eighteen are the gates in `ci.sh`, and the CI workflow runs nine of them. The
+three mutation batteries are not among the eighteen: they rewrite the source and
+re-run the suites 229 times, which is an hour of work, and they are run by hand.
+
+## Verification
+
+Every number in this file was measured on the tree in this repository, on the
+toolchain the workflow installs. These are the commands that measure it:
 
 ```bash
-moon check --target native          # type-check the backend
+moon check --target native          # the backend type-checks
+moon check --target js              # the browser bundle type-checks
 moon fmt --check                    # the formatter is a gate
-moon test --target native backend   # the backend
-moon test --target js frontend      # the frontend
-bash ci.sh                          # everything, including the slow gates
+moon test --target native backend   # the backend suite
+moon test --target js frontend      # the frontend suite
+bash ci.sh                          # every gate, including the slow ones
 ```
+
+On top of the two suites, a run has these:
+
+| What | How | What it establishes |
+|---|---|---|
+| The integration suite | `tools/integration-test.ps1` — 490 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
+| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 229 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
+| The document gates | `tools/check-readme.sh` and `tools/check-readme.ps1`, `tools/check-docs.sh` and `tools/check-docs.ps1` | the claims in this file and in the architecture documents are the tree's |
+| The anchor gate | `tools/check-mutation-anchors.ps1` | every mutation points at a line the code still has, so a survivor means something |
+| The dependency check | `tools/dep-check.sh --strict` | the pins in `moon.mod` are the registry's newest |
+| The prose | `typos` | the English is English |
+
+### What has not been verified
+
+Saying this is part of the verification, because a gate that only states what it
+proves is a gate whose silence reads as a pass. These are the gaps:
+
+- **No production load.** Nothing here has been run under real traffic. The gates run a
+  local server and a local suite; they show that the answers are right, not that the
+  server survives a crowd. No claim is made about how this behaves under load.
+- **No older toolchain.** `moon 0.1.20261126` is what was exercised. No earlier version
+  has been run against this tree, and the install script serves the current release, so a
+  lower bound cannot honestly be quoted.
+- **One browser.** The browser app is exercised by the frontend suite and by the
+  integration suite. It has not been driven through a matrix of browsers on real
+  machines.
+- **No macOS archive.** The `macos-14` arm64 runner is not available on this account, so
+  the macOS archive has never been produced by this workflow.
+- **The third-party analysers are not gates.** `riantr/LunaFlow` and
+  `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
+  LunaFlow's 68 findings were checked against the source one by one, and none of them
+  was a reachable defect. The static analyser reported no actionable defect either, but
+  it stops at the first parse error in a file, and fourteen of the files it was given
+  are such a file — so its silence about them is silence, not a clean bill.
 
 ## Used By
 
@@ -1219,7 +1334,7 @@ bash ci.sh                          # everything, including the slow gates
   the web server, the agent's server, and the browser bundle.
 - [riantr/pyroduct](https://mooncakes.io/docs/riantr/pyroduct@0.1.35) — the
   state machine, the group states and the collective that the ring runs on.
-- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.64) —
+- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.70) —
   the causal estimate.
 
 Outside this repository: **none that the registry knows about.** The registry
@@ -1232,11 +1347,11 @@ cannot be named.
 - The state machine, the group states and the collective are
   [riantr/pyroduct](https://mooncakes.io/docs/riantr/pyroduct@0.1.35), and
   MAKED is the ring that runs on them.
-- The front end is [rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.17.0),
+- The front end is [rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.18.0),
   and the HTTP server the micro-framework sits on is
-  [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.10).
+  [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.11).
 - The causal estimate is
-  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.64).
+  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.70).
 - The protocol the agent's server speaks is the
   [Model Context Protocol](https://modelcontextprotocol.io), version 2026-07-28.
 - The language is the [MoonBit Language Guide](https://www.moonbitlang.com/docs/).

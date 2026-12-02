@@ -3339,7 +3339,12 @@ PAGE_COUNT=$((DOMAIN_COUNT + STATIC_PAGES + FIXED_PAGES))
 # The library packages -- the ones that are not executables. The executables
 # are applications; the packages are what a reader can depend on. The
 # module's own manifest is not a package either.
-MOON_PKGS=$(find . \( -path './_build' -o -path './.mooncakes' -o -path './.git' \) -prune \
+#
+# The vendored trees are pruned: .mooncakes/ and .repos/ are other people's
+# source, re-fetched on demand, and a package in either of them is not a
+# package of this module. Counting them made the tree hold 163 packages
+# where it holds two, and the document was right and the gate was wrong.
+MOON_PKGS=$(find . \( -path './_build' -o -path './.mooncakes' -o -path './.repos' -o -path './.git' \) -prune \
   -o -name moon.pkg -type f -print | grep -v '^\./moon\.pkg$')
 PACKAGE_COUNT=0
 if [ -n "$MOON_PKGS" ]; then

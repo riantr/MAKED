@@ -82,13 +82,13 @@ fi
 echo "  Check: No hardcoded secrets"
 SECRETS_FOUND=0
 # Check for common secret patterns
-if grep -r "password\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -q .; then
+if grep -r "password\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -q .; then
   SECRETS_FOUND=1
 fi
-if grep -r "api_key\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -q .; then
+if grep -r "api_key\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -q .; then
   SECRETS_FOUND=1
 fi
-if grep -r "secret\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -q .; then
+if grep -r "secret\s*=\s*['\"]" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -q .; then
   SECRETS_FOUND=1
 fi
 if [ "$SECRETS_FOUND" -eq 0 ]; then
@@ -124,7 +124,7 @@ assert_sast "no unsafe deserialization" "PASS"
 # ---------------------------------------------------------------------------
 echo "  Check: No command injection patterns"
 CMDI_FOUND=0
-if grep -r "Process::spawn.*+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -q .; then
+if grep -r "Process::spawn.*+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -q .; then
   CMDI_FOUND=1
 fi
 if [ "$CMDI_FOUND" -eq 0 ]; then
@@ -139,7 +139,7 @@ fi
 echo "  Check: No path traversal patterns"
 # Check for unsanitized path construction
 PATH_FOUND=0
-if grep -r "fs::read.*+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -q .; then
+if grep -r "fs::read.*+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -q .; then
   PATH_FOUND=1
 fi
 if [ "$PATH_FOUND" -eq 0 ]; then
@@ -152,7 +152,9 @@ fi
 # Check 10: All test files have descriptive names
 # ---------------------------------------------------------------------------
 echo "  Check: Test file naming"
-TEST_FILES=$(find . -name "*_test.mbt" -o -name "*_wbtest.mbt" | grep -v "_build" | grep -v ".mooncakes" | wc -l)
+# The vendored trees are pruned: .mooncakes/ and .repos/ hold other people's
+# test files, and a count that includes them says nothing about this module.
+TEST_FILES=$(find . -name "*_test.mbt" -o -name "*_wbtest.mbt" | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | wc -l)
 if [ "$TEST_FILES" -gt 0 ]; then
   assert_sast "test files exist ($TEST_FILES files)" "PASS"
 else

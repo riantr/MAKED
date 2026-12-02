@@ -265,11 +265,17 @@ test "the names of the estimate are in the language that was asked for" {
   let chinese = estimated_in(ten_corpus(), @backend.Lang::chinese())
   assert_eq(chinese.treatment, "声称有新意")
   assert_eq(chinese.outcome, "影响力评分")
+  // The count is asserted before the names are read, because reading past the
+  // end of an array is not an error the reader sees: it takes the whole test
+  // binary down with it, and the test that was running when it died is the
+  // only clue left. A shorter list has to fail as an assertion.
+  assert_eq(chinese.confounders.length(), 4)
   assert_eq(chinese.confounders[0], "标题长度")
   assert_eq(chinese.confounders[3], "类别数量")
   let english = estimated_in(ten_corpus(), @backend.Lang::english())
   assert_eq(english.treatment, "claims to be new")
   assert_eq(english.outcome, "impact score")
+  assert_eq(english.confounders.length(), 4)
   assert_eq(english.confounders[0], "title length")
   assert_eq(english.confounders[3], "category count")
 }

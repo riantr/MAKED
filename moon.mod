@@ -45,14 +45,14 @@ supported_targets = "js+native"
 description = "MAKED on MoonBit: rabbita SPA frontend + a Flask-style micro-framework on moonback"
 
 import {
-  "moonbit-community/rabbita@0.17.0",
-  "moonbit-community/sqlite3@0.2.4",
-  "moonbit-community/yaml@0.0.8",
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/moonback@0.8.10",
-  "moonbitlang/pdflite@0.4.1",
-  "moonbitlang/x@0.5.7",
-  "riantr/moonbit_doubleML@0.164.64",
+  "moonbit-community/rabbita@0.18.0",
+  "moonbit-community/sqlite3@0.2.5",
+  "moonbit-community/yaml@0.0.10",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/moonback@0.8.11",
+  "moonbitlang/pdflite@0.4.4",
+  "moonbitlang/x@0.5.9",
+  "riantr/moonbit_doubleML@0.164.70",
   "riantr/pyroduct@0.1.35",
-  "colmugx/mcp@0.18.2",
+  "colmugx/mcp@0.21.0",
 }

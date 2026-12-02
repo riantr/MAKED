@@ -16,16 +16,16 @@
 
 | Dependency | Version | Source |
 |-----------|---------|--------|
-| moonbit-community/rabbita | 0.17.0 | `moon.mod:48` |
-| moonbit-community/sqlite3 | 0.2.4 | `moon.mod:49` |
-| moonbit-community/yaml | 0.0.8 | `moon.mod:50` |
-| moonbitlang/async | 0.22.7 | `moon.mod:51` |
-| moonbitlang/moonback | 0.8.10 | `moon.mod:52` |
-| moonbitlang/pdflite | 0.4.1 | `moon.mod:53` |
-| moonbitlang/x | 0.5.7 | `moon.mod:54` |
-| riantr/moonbit_doubleML | 0.164.64 | `moon.mod:55` |
+| moonbit-community/rabbita | 0.18.0 | `moon.mod:48` |
+| moonbit-community/sqlite3 | 0.2.5 | `moon.mod:49` |
+| moonbit-community/yaml | 0.0.10 | `moon.mod:50` |
+| moonbitlang/async | 0.22.11 | `moon.mod:51` |
+| moonbitlang/moonback | 0.8.11 | `moon.mod:52` |
+| moonbitlang/pdflite | 0.4.4 | `moon.mod:53` |
+| moonbitlang/x | 0.5.9 | `moon.mod:54` |
+| riantr/moonbit_doubleML | 0.164.70 | `moon.mod:55` |
 | riantr/pyroduct | 0.1.35 | `moon.mod:56` |
-| colmugx/mcp | 0.18.2 | `moon.mod:57` |
+| colmugx/mcp | 0.21.0 | `moon.mod:57` |
 
 ## Change impact evidence
 

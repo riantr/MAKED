@@ -148,7 +148,10 @@ else
 fi
 
 # Check 3: No hardcoded external IP addresses (localhost is OK)
-if grep -rE "https?://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v "127.0.0.1" | grep -v "0.0.0.0" | grep -q .; then
+#
+# The vendored trees are pruned: .mooncakes/ and .repos/ hold other people's
+# source, and a hardcoded IP in somebody else's file is not this module's.
+if grep -rE "https?://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" --include="*.mbt" . 2>/dev/null | grep -v "_build" | grep -v ".mooncakes" | grep -v ".repos" | grep -v "127.0.0.1" | grep -v "0.0.0.0" | grep -q .; then
   assert_dast "no hardcoded external IPs" "FAIL: hardcoded IPs found"
 else
   assert_dast "no hardcoded external IPs" "PASS"

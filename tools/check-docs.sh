@@ -736,9 +736,10 @@ fi
 #
 # The links are read from every document the repository ships, apart from the
 # README: the README has a gate of its own, and a fact is watched in one
-# place only. The vendored dependency cache and the build output are pruned --
-# they are not documents of this project, and a broken link in somebody else's
-# cache is not this project's rot.
+# place only. The vendored dependency caches and the build output are pruned
+# -- they are not documents of this project, and a broken link in somebody
+# else's cache is not this project's rot. That is .mooncakes/ and .repos/:
+# both are other people's source, re-fetched on demand.
 #
 # A link is RELATIVE when it does not begin with a scheme, so a link to a
 # page on the web is left alone. A fragment is dropped: `page.md#section`
@@ -749,7 +750,7 @@ fi
 # links moved with it, and that is the whole of this check.
 
 doc_files() {
-  find . \( -name '.mooncakes' -o -name '_build' -o -name '.git' -o -name 'node_modules' \) -prune -o \
+  find . \( -name '.mooncakes' -o -name '.repos' -o -name '_build' -o -name '.git' -o -name 'node_modules' \) -prune -o \
     -type f \( -name '*.md' -o -name '*.txt' \) -print \
     | sed -E 's|^\./||' | LC_ALL=C sort
 }
@@ -3205,13 +3206,19 @@ check_sets "page decoder keys" "$(code_page_decoder_keys)" "$(doc_page_decoder_k
 # the runtime order, which sent a reader looking for the router before the
 # static files -- the opposite of what happens.
 #
-# The rule was read from moonback 0.8.10: module.mbt appends each middleware to
+# The rule was read from moonback 0.8.11: module.mbt appends each middleware to
 # the app's list, middleware.mbt chains that list in declaration order and
 # compose() puts the current middleware in front, and app.mbt gives the chain
 # the router as the handler. The pin is watched, so a different moonback
 # cannot change the answer without the rule being read again.
+#
+# It was read again at 0.8.11 -- the version the tree now pins -- and the answer
+# did not change: module.mbt:210 pushes onto the list, middleware.mbt:57 puts
+# the current middleware in front of the other, middleware.mbt:66 chains in
+# declaration order, and app.mbt:55 hands the router to the chain as the
+# handler. So the order is the same and only the pin moved.
 
-CHAIN_RULE_MOONBACK="0.8.10"
+CHAIN_RULE_MOONBACK="0.8.11"
 CHAIN_ORDER=""
 CHAIN_MOONBACK_PIN=""
 CHAIN_FLOWS="architecture/flows.md"
