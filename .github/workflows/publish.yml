@@ -455,11 +455,28 @@ jobs:
 
   # ---------------------------------------------------------------------
   # The binaries go on the release itself, so there is one place to look.
+  #
+  # Best-effort by design. A platform whose runner is not available on the
+  # account fails the binaries job -- v0.1.9 lost its whole archive set that
+  # way: the macos-14 arm64 runner is unsupported here, that leg never
+  # started, and with `needs: [publish, binaries]` alone THIS job was
+  # skipped, so the linux and windows archives never reached the page even
+  # though they were built. A release that attaches two of three archives is
+  # more useful than one that attaches none, so this job runs whatever the
+  # binaries job produced: gate on the publish succeeding (the tag it
+  # uploads to comes from there, and a release that was never created cannot
+  # receive uploads), attach what exists, and say so when nothing does. The
+  # missing platform is still reported red, by the binaries job itself.
   # ---------------------------------------------------------------------
   release-assets:
     name: Attach binaries
     runs-on: ubuntu-latest
     needs: [publish, binaries]
+    # `always()` overrides the default skip-on-dependency-failure. The
+    # publish guard is what remains of the `needs:` semantics that matters:
+    # without it this job would try to upload to a tag whose release object
+    # the publish job never created.
+    if: always() && needs.publish.result == 'success'
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -470,11 +487,16 @@ jobs:
           # download after five retries -- failing the step that was only
           # ever meant to pick up three files.
           pattern: maked-*
+        # Zero matching artifacts is not this job's error to report: the
+        # binaries job is already red and names the platform it lost. Failing
+        # here as well would only add a second red X for the same cause.
+        continue-on-error: true
 
       - name: Upload to the release
         run: |
           tag="${{ needs.publish.outputs.tag }}"
           shopt -s nullglob
+          attached=0
           for archive in artifacts/*/*; do
             echo "attaching $archive"
             # --repo is not optional here. This job downloads artifacts and
@@ -482,7 +504,13 @@ jobs:
             # read and fails with "not a git repository" -- which says
             # nothing about the upload it was in the middle of.
             gh release upload "$tag" "$archive" --clobber --repo "${{ github.repository }}"
+            attached=$((attached + 1))
           done
+          if [ "$attached" -eq 0 ]; then
+            echo "::warning::no archive was produced by the binaries job; nothing attached to $tag"
+          else
+            echo "attached $attached archive(s) to $tag"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
 

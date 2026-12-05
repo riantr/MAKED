@@ -264,17 +264,19 @@ The agent's server is in the same directory, for an agent that drives MAKED inst
 person. `RUN.txt` inside the archive says the same thing. Downloads:
 <https://github.com/riantr/MAKED/releases>
 
-**v0.1.9 carries no archive.** The workflow builds the three of them and stages the
-agent's server in each one, but the run that cut the release was cancelled on the macOS
-job — the `macos-14` arm64 runner is not available on this account — and a cancelled
-build attaches nothing. The three archives are one re-run away and need no change to the
-code:
+**v0.1.9 carries two of the three archives.** Its Linux and Windows archives are
+attached to the release page. The macOS archive was never built: the `macos-14` arm64
+runner is not available on this account, and that platform's job never started. The
+workflow now attaches whatever the platform builds produced, so one missing runner can
+still fail its own platform but can no longer take the other archives down with it —
+v0.1.9's page is the one that predates that change. The macOS archive is one re-run
+away once a runner exists on the account, and it needs no change to the code:
 
 ```bash
 gh run rerun 42629742065 --failed
 ```
 
-Until that run has happened, the docker image above and `moon run` are the ways in. The
+A macOS user is served by the docker image above and `moon run` until then. The
 workflow is what this table describes; the state of one release page is a fact about
 that page, and it is written down here rather than left for a reader to discover.
 
@@ -306,8 +308,8 @@ Every push to `master` and every pull request is checked by six jobs:
 | `Container` | the image, built, started and asked a question |
 
 The release is a second workflow, and it runs on a tag rather than on a push: it
-publishes the module, builds the three archives, attaches them to the release
-page, and pushes the image to `ghcr.io/riantr/maked`.
+publishes the module, builds the three archives, attaches whatever those builds
+produced to the release page, and pushes the image to `ghcr.io/riantr/maked`.
 
 Nine of the eighteen gates in `ci.sh` are not in that workflow: the two type
 checks, the formatter, the dependency tree, the coverage, the benchmark, the
@@ -347,8 +349,8 @@ Six changes, and **none of them breaks the published surface**:
   tested by the suite, but the release workflow built only `cmd/web` and `cmd/server`,
   so an agent user had to compile the MCP server themselves. The workflow now builds it
   and stages it in every archive, and the table that names those assets says so.
-  v0.1.9's release page has no archive attached yet — the macOS runner was
-  unavailable — so the three of them are one re-run away.
+  v0.1.9's release page carries the Linux and Windows archives; the macOS one was
+  never built — the runner is unavailable — and is one re-run away once it exists.
 - **The reader can change the machine from the page.** `PUT /api/model` and a
   machine panel on the index page: which machine is running, the machines the
   server can offer, the folder a machine file of the reader's own goes in, and
@@ -990,8 +992,9 @@ instead, on the port you name.
 
 > The agent's server **is** in the published release artifacts: the archive carries the web
 > server, the browser bundle and the agent's server. Unpack it and an agent can drive MAKED
-> over MCP without a toolchain. (v0.1.9's release page carries no archive yet — the macOS
-> runner was unavailable; the table under **Install** names the archives the workflow builds.)
+> over MCP without a toolchain. (v0.1.9's release page carries the Linux and Windows
+> archives; the macOS one needs a runner the account does not have yet — the table under
+> **Install** names what the workflow builds.)
 
 Two things about this protocol version are worth knowing before you wire it up:
 
