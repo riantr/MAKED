@@ -326,6 +326,15 @@ version of each dependency it was built against, and a published version is
 immutable. The tree in this repository is therefore one step ahead of the release,
 and it is the tree the gates run against and the tree this file describes.
 
+One of those pins is a break and not a courtesy. The sqlite3 release that 0.1.9
+was published against (0.2.4) does not compile under the current toolchain: it
+constructs a read-only `StringScanner` as a value, and the compiler rejects that
+with `Error: [4036]`. The tree pins 0.2.5 — the patch release the registry
+names — and that failure is why the upgrade came before the README work. A
+published version cannot be edited in place, so the 0.1.9 source keeps the old
+pin; a version cut from this tree is how a consumer on the current toolchain
+gets a release that builds.
+
 That check now runs **inside the release**, and there it is a failure rather
 than a warning. `tools/dep-check.sh --strict` asks the registry for the current
 version of every dependency in `moon.mod`, and the release stops if one has
