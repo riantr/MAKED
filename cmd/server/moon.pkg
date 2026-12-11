@@ -2,11 +2,19 @@ pkgtype(kind: "executable")
 
 import {
   "riantr/MAKED/backend" @maked,
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
   "moonbitlang/moonback",
 }
 
 supported_targets = "native"
+
+// The file operations are the toolchain's own, not the standalone
+// `moonbitlang/async` package: moonback 0.9.0 runs on
+// `moonbitlang/core/async`, and a tree that drives one async runtime from
+// another is a tree with two.
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async/fs" ],
+)

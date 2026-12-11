@@ -593,7 +593,7 @@ pub async fn write_research_file(config : ResearchConfig) -> Bool {
     return false
   }
   let text = data_text_for(config.path, config.to_json())
-  @fs.write_file(config.path, text) catch {
+  @fs.write_text(config.path, text) catch {
     err => {
       eprintln("error: research file \{config.path} unwritable: \{err}")
       return false

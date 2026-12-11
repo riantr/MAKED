@@ -6,12 +6,12 @@
 |------|--------|------------|
 | env_or reads MAKED_PORT/HOST/DB/DIST with fallbacks | `cmd/server/main.mbt:7-12, 42-45` | high |
 | parse_port defaults to 8080 on invalid input | `cmd/server/main.mbt:15-22` | high |
-| create_app opens DB, seeds, builds API | `backend/maked_app.mbt:11-29` | high |
+| create_app opens DB, seeds, builds API | `backend/maked_app.mbt:11-26` | high |
 | Database::open calls migrate (CREATE TABLE IF NOT EXISTS) | `backend/database.mbt:26-31, 73-245` | high |
 | seed uses INSERT ... ON CONFLICT DO UPDATE | `backend/database.mbt:275` | high |
 | 8 seeded pages: 5 ring + tutorial, about, tasks | `backend/pages.mbt:421-521` | high |
-| home_page and not_found_page seeded separately | `backend/maked_app.mbt:17` | high |
-| logging_middleware is the only middleware | `backend/maked_app.mbt:16, 61` | high |
+| home_page and not_found_page seeded separately | `backend/bootstrap.mbt:310-313` | high |
+| logging_middleware is the only middleware | `backend/maked_app.mbt:16, 74` | high |
 | to_module registers catch-all GET /*rest for JSON 404 | `backend/app.mbt:146-149` | high |
 | Middleware order: static_files → spa_fallback → routes | `cmd/server/main.mbt:79-84` | high |
 
@@ -20,8 +20,8 @@
 | Step | Source | Confidence |
 |------|--------|------------|
 | Middleware order: static_files → spa_fallback → routes | `cmd/server/main.mbt:79-84` | high |
-| spa_fallback checks: GET/HEAD, not /api/*, no dot in last segment | `backend/maked_app.mbt:104` | high |
-| spa_fallback reads dist/index.html via async fs | `backend/maked_app.mbt:104-131` | high |
+| spa_fallback checks: GET/HEAD, not /api/*, no dot in last segment | `backend/maked_app.mbt:104-108, 132-144` | high |
+| spa_fallback reads dist/index.html via core/async/fs | `backend/maked_app.mbt:104-128` | high |
 | The `history_fallback` is deliberately NOT used (would mask API 404s) | `backend/maked_app.mbt:87` | high |
 | rabbita mount triggers start() which issues GET /api/bootstrap | `frontend/app.mbt:2045` | high |
 | The bootstrap's answer asks for the loop status | `frontend/app.mbt:523` | high |
@@ -44,9 +44,9 @@
 | Step | Source | Confidence |
 |------|--------|------------|
 | Route pattern /api/pages/:slug captures slug param | `backend/api.mbt:79` | high |
-| Request::param adapts StringView → String | `backend/request.mbt:33` | high |
+| Request::param adapts StringView → String | `backend/request.mbt:37` | high |
 | page_by_slug: prepare → reset → bind → step → finalize | `backend/database.mbt:365` | high |
-| Response::send dispatches on Body enum (Empty/Text/Json) | `backend/response.mbt:81-106` | high |
+| Response::send dispatches on Body enum (Empty/Text/Json) | `backend/response.mbt:81-107` | high |
 | logging_middleware prints after handler returns | `backend/maked_app.mbt:78` | high |
 
 ## Flow 5: Data flow

@@ -83,12 +83,13 @@ async fn Response::send(self : Response, res : @moonback.Responder) -> Unit {
     Empty => res.send_void(status=self.status, headers=self.headers)
     Text(text) => {
       // Written through `respond` rather than `send_text`, so that the
-      // content type is the one this response chose.
+      // content type is the one this response chose. The body is encoded
+      // here because the writer takes bytes, not text.
       let writer = res.respond(
         status=self.status,
         headers=with_content_type(self.headers, "text/plain; charset=utf-8"),
       )
-      writer.write(text)
+      writer.write(@utf8.encode(text))
     }
     Json(json) => {
       // Written through `respond` rather than `send_json`, because
@@ -100,7 +101,7 @@ async fn Response::send(self : Response, res : @moonback.Responder) -> Unit {
         status=self.status,
         headers=with_content_type(self.headers, JSON_CONTENT_TYPE),
       )
-      writer.write(json.stringify())
+      writer.write(@utf8.encode(json.stringify()))
     }
   }
 }

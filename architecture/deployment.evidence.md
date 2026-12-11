@@ -18,7 +18,7 @@
 
 | Claim | Source | Confidence |
 |-------|--------|------------|
-| Backend built with `--target native` | `cmd/server/moon.pkg:12` | high |
+| Backend built with `--target native` | `cmd/server/moon.pkg:11` | high |
 | Frontend built with `--target js` | `cmd/web/moon.pkg:8` | high |
 | cmd/web produces single self-contained main.js | `cmd/web/main.mbt:1-6` | high |
 | No bundler or import map needed | `cmd/web/main.mbt:4-5` | high |
@@ -33,7 +33,7 @@
 |-------|--------|------------|
 | The one outbound call is the corpus fetch | `backend/corpus_sources.mbt:974` (`@http.get(url)`) | high |
 | SQLite accessed via FFI, not network | `backend/database.mbt:27` (`sqlite3.Connection::open`) | high |
-| Static files read via async/fs | `backend/maked_app.mbt:112` (`@fs.read_file`) | high |
+| Static files read via core/async/fs | `backend/maked_app.mbt:112` (`@fs.read_binary`) | high |
 
 ## Deployment gaps (evidence of absence)
 

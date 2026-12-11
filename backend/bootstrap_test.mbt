@@ -141,7 +141,7 @@ fn fixture_corpus() -> Json {
 /// name asks for, so the fixture is read back exactly the way a file the
 /// reader wrote would be.
 async fn write_fixture(path : String, json : Json) -> Unit {
-  @fs.write_file(path, @backend.data_text_for(path, json)) catch {
+  @fs.write_text(path, @backend.data_text_for(path, json)) catch {
     err =>
       fail("the fixture " + path + " was not written: " + @debug.to_string(err))
   }
@@ -154,7 +154,7 @@ async fn write_fixture(path : String, json : Json) -> Unit {
 /// them, and a file that is valid JSON but the wrong shape is a different
 /// mistake, tested elsewhere.
 async fn write_text(path : String, text : String) -> Unit {
-  @fs.write_file(path, text) catch {
+  @fs.write_text(path, text) catch {
     err =>
       fail(
         "the broken fixture " +

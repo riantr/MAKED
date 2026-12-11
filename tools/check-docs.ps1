@@ -3159,13 +3159,15 @@ Test-Sets 'page decoder keys' $treePageDecoderKeys (Get-DocPageDecoderKeys)
 # the router as the handler. The pin is watched, so a different moonback
 # cannot change the answer without the rule being read again.
 #
-# It was read again at 0.8.11 -- the version the tree now pins -- and the answer
+# It was read again at 0.9.0 -- the version the tree now pins -- and the answer
 # did not change: module.mbt:210 pushes onto the list, middleware.mbt:57 puts
-# the current middleware in front of the other, middleware.mbt:66 chains in
+# the current middleware in front of the other, middleware.mbt:63 chains in
 # declaration order, and app.mbt:55 hands the router to the chain as the
-# handler. So the order is the same and only the pin moved.
+# handler. So the order is the same and only the pin moved: the chain's own
+# line moved from 66 to 63, and the other three citations stayed where they
+# were.
 
-$chainRuleMoonback = '0.8.11'
+$chainRuleMoonback = '0.9.0'
 $chainFlows = 'architecture/flows.md'
 $chainGraph = 'architecture/flows.dot'
 
@@ -6908,8 +6910,8 @@ $script:deployProtoChecked = 0
 # document says SQLite -- so both names are mechanisms.
 #
 # The filesystem is read with @fs, so the package is a mechanism, and so are
-# the words the names of those reads are made of: the tree calls read_file, so
-# "file" is one of them.
+# the words the names of those reads are made of. "file" is one of them
+# because the package is the tree's way to reach a file.
 #
 # The network is what the server speaks.
 function Get-DeploySqlMechanisms {
@@ -6944,6 +6946,12 @@ function Get-DeployFileMechanisms {
   }
   if (-not $used) { return @() }
   if ($out -cnotcontains 'fs') { $out = @('fs') + $out }
+  # The package is the mechanism, and the package is the tree's way to reach
+  # a file: "file" is the name of the thing it reaches. It used to come from
+  # a call name -- the standalone package had read_file -- and the toolchain's
+  # fs package calls the same reads read_text and read_binary, so the word
+  # comes from the package that makes them now.
+  if ($out -cnotcontains 'file') { $out = @('file') + $out }
   $out
 }
 
@@ -8851,7 +8859,11 @@ function Get-ManifestFileBlocks {
   $out
 }
 
-# The name the table gives an import path.
+# The name the table gives an import path: the path without its owner, so
+# that the name in the table is a path a reader can paste into an import
+# block. The standalone packages were one segment deep, so the owner and the
+# last segment were enough to tell them apart; the toolchain's core packages
+# are three, and "core/fs" would name a package that does not exist.
 function Get-ShortImport {
   param([string]$Path)
   if ($script:moduleName -and $Path.StartsWith($script:moduleName + '/')) {
@@ -8859,8 +8871,7 @@ function Get-ShortImport {
   }
   $parts = $Path.Split('/')
   if ($parts.Count -lt 2) { return $Path }
-  if ($parts.Count -eq 2) { return $parts[1] }
-  return ($parts[1] + '/' + $parts[$parts.Count - 1])
+  return ($parts[1..($parts.Count - 1)] -join '/')
 }
 
 # A list of names without duplicates, in the order they are first named.

@@ -377,13 +377,13 @@ async fn write_line(
   writer : @io.BufferedWriter[@stdio.Output],
   text : String,
 ) -> Bool {
-  writer.write(text) catch {
+  writer.write(@utf8.encode(text)) catch {
     e => {
       eprintln("MAKED stopped writing: \{@debug.to_string(e)}")
       return false
     }
   }
-  writer.write("\n") catch {
+  writer.write(@utf8.encode("\n")) catch {
     e => {
       eprintln("MAKED stopped writing: \{@debug.to_string(e)}")
       return false
@@ -410,10 +410,10 @@ async fn write_line(
 /// closes the pipe is in a race it does not know it is in.
 async fn serve_stdio(server : @mcp.MCPServer) -> Unit {
   let input = @stdio.stdin
-  let writer = @io.BufferedWriter::new(@stdio.stdout, size=8192)
+  let writer = @io.BufferedWriter(@stdio.stdout, size=8192)
   let mut running = true
   while running {
-    let line = input.read_until("\n") catch {
+    let line = input.text.read_until("\n") catch {
       e => {
         eprintln("MAKED stopped reading: \{@debug.to_string(e)}")
         None

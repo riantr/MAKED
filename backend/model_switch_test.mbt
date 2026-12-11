@@ -93,7 +93,7 @@ fn toy_machine_json() -> Json {
 ///|
 /// Write the toy machine to a file, and say where it is.
 async fn write_toy_model(path : String) -> Unit {
-  @fs.write_file(path, @backend.data_text_for(path, toy_machine_json())) catch {
+  @fs.write_text(path, @backend.data_text_for(path, toy_machine_json())) catch {
     err => fail("the machine was not written: " + @debug.to_string(err))
   }
 }
@@ -120,7 +120,7 @@ fn restore_built_in() -> Unit {
 /// reader asked for the machines.
 async test "the machines in a folder are listed, in path order" {
   let dir = "test_model_dir"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
   let first = dir + "/a_machine.json"
@@ -128,7 +128,7 @@ async test "the machines in a folder are listed, in path order" {
   let other = dir + "/notes.txt"
   write_toy_model(first)
   write_toy_model(second)
-  @fs.write_file(other, "a note, not a machine") catch {
+  @fs.write_text(other, "a note, not a machine") catch {
     err => fail("the note was not written: " + @debug.to_string(err))
   }
   let files = @backend.model_files_in(dir)
@@ -137,7 +137,7 @@ async test "the machines in a folder are listed, in path order" {
   @fs.remove(other) catch {
     _ => ()
   }
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   assert_eq(files.length(), 2)
@@ -201,7 +201,7 @@ async test "the answer carries the machine that is now running" {
 async test "a file that is not a machine is refused and nothing changes" {
   let db = open_switch_db("refuse")
   let path = "test_switch_broken.json"
-  @fs.write_file(path, "this is not a machine") catch {
+  @fs.write_text(path, "this is not a machine") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let before = @backend.current_model().name

@@ -75,7 +75,7 @@ pub fn parse_data_text(kind : String, path : String, text : String) -> Json? {
 /// the operator has to go and look at, and "it did not work" is not
 /// something anybody can act on.
 pub async fn read_data_text(kind : String, path : String) -> Json? {
-  let text = @fs.read_file(path).text() catch {
+  let text = @fs.read_text(path) catch {
     err => {
       eprintln("error: \{kind} file \{path} unreadable: \{err}")
       return None

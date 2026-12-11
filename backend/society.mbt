@@ -762,7 +762,7 @@ pub async fn write_society_file(vocabulary : SocietyVocabulary) -> Bool {
     return false
   }
   let text = data_text_for(vocabulary.path, vocabulary.to_json())
-  @fs.write_file(vocabulary.path, text) catch {
+  @fs.write_text(vocabulary.path, text) catch {
     err => {
       eprintln("error: society file \{vocabulary.path} unwritable: \{err}")
       return false

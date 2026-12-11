@@ -10,9 +10,9 @@ change-impact analysis for each project package.
 The project has six packages. Dependencies flow strictly downward:
 
 ```
-cmd/server ──→ backend ──→ moonback, sqlite3, async/*
+cmd/server ──→ backend ──→ moonback, sqlite3, core/async/*
 cmd/web   ──→ frontend ──→ rabbita/*
-cmd/mcp   ──→ backend ──→ colmugx/mcp, async/*
+cmd/mcp   ──→ backend ──→ colmugx/mcp, core/async/*
 ```
 
 There are **no cycles**. Backend and frontend share no direct dependency; they
@@ -22,26 +22,25 @@ communicate only through the JSON API contract at runtime.
 
 | Package | Depends on (internal) | Depends on (external) |
 |---------|----------------------|----------------------|
-| `backend/` | (none) | moonback, moonback/unstable_static, sqlite3, yaml, async/fs, async/http, pdflite/markdown, moonbit_doubleML, pyroduct (src, group, society), core (debug, env, json, math, string) |
+| `backend/` | (none) | moonback, moonback/middlewares/unstable_static, sqlite3, yaml, core/async/fs, core/async/http, core/encoding/utf8, pdflite/markdown, moonbit_doubleML, pyroduct (src, group, society), core (debug, env, json, math, string) |
 | `frontend/` | (none) | rabbita, rabbita/cmd, rabbita/html, rabbita/http, rabbita/nav, rabbita/sub, rabbita/svg, rabbita/url, core (json, math, string) |
-| `cmd/server/` | backend | moonback, async, async/fs, core/env, core/string |
+| `cmd/server/` | backend | moonback, core/async/fs, core/env, core/string |
 | `cmd/web/` | frontend | rabbita |
-| `cmd/mcp/` | backend | colmugx/mcp, colmugx/mcp/protocol/tool, colmugx/mcp/protocol/types, colmugx/mcp/runtime, async, async/io, async/stdio, core (debug, env, json, string) |
+| `cmd/mcp/` | backend | colmugx/mcp, colmugx/mcp/protocol/tool, colmugx/mcp/protocol/types, colmugx/mcp/runtime, core/async/io, core/async/stdio, core/encoding/utf8, core (debug, env, json, string) |
 | root `moon.pkg` | (empty) | (none) |
 
 ### External dependency tree
 
 ```
-moonbitlang/moonback@0.8.11         ← HTTP server framework
-moonbitlang/async@0.22.11           ← Async runtime (fs, http, process)
+moonbitlang/moonback@0.9.0          ← HTTP server framework
 moonbit-community/sqlite3@0.2.5     ← SQLite FFI bindings
 moonbit-community/rabbita@0.18.0    ← Elm-style SPA framework
 moonbit-community/yaml@0.0.10       ← The mapping table's syntax
-moonbitlang/pdflite@0.4.4           ← Markdown export
-moonbitlang/x@0.5.9                 ← Utility library (transitive)
-riantr/moonbit_doubleML@0.164.70    ← The causal estimate
+moonbitlang/pdflite@0.4.5           ← Markdown export
+moonbitlang/x@0.5.10                ← Utility library (transitive)
+riantr/moonbit_doubleML@0.164.71   ← The causal estimate
 riantr/pyroduct@0.1.35              ← The state machine and the collective
-colmugx/mcp@0.21.0                  ← The agent's server
+colmugx/mcp@0.22.0                  ← The agent's server
 ```
 
 ## Change impact analysis

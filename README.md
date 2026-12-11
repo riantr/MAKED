@@ -31,7 +31,7 @@ Three layers sit on that ring:
 
 The state machine is `riantr/pyroduct@0.1.35`. The front end is
 [rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.18.0), the server is a
-Flask-style micro-framework on [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.11),
+Flask-style micro-framework on [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.9.0),
 and the storage is SQLite.
 
 Everything a person would want to change is a **file**: the machine, the table that says what
@@ -316,24 +316,33 @@ checks, the formatter, the dependency tree, the coverage, the benchmark, the
 proofs, the behaviour scenarios and the small mutation gate. `ci.sh` is what a
 local run and a contributor's own machine use.
 
-The dependencies are checked against the registry rather than left to rot. Nine of
-the ten pins moved to their newest published versions, the whole gate suite was run
-again with them, and this file was written afterwards. A release measured against
-an older pin is a release measured against something nobody ships.
+The dependencies are checked against the registry rather than left to rot. Every
+pin the tree declares is the newest the registry publishes, the whole gate suite was
+run again with them, and this file was written afterwards. A release measured
+against an older pin is a release measured against something nobody ships.
 
-Those nine pins moved after v0.1.9 was cut: the published release carries the
-version of each dependency it was built against, and a published version is
-immutable. The tree in this repository is therefore one step ahead of the release,
-and it is the tree the gates run against and the tree this file describes.
+Those pins moved after v0.1.9 was cut: the published release carries the version of
+each dependency it was built against, and a published version is immutable. The tree
+in this repository is therefore one step ahead of the release, and it is the tree the
+gates run against and the tree this file describes.
+
+The tree no longer depends on the standalone `moonbitlang/async` package at all. The
+framework and the MCP SDK both run on the toolchain's own `moonbitlang/core/async`
+now, and a tree that drove one async runtime from another would be a tree with two.
+The file operations moved with it: `read_file` became `read_text` and `read_binary`,
+`write_file` became `write_text`, and a response body is encoded before it is
+written, because the writer takes bytes.
 
 One of those pins is a break and not a courtesy. The sqlite3 release that 0.1.9
-was published against (0.2.4) does not compile under the current toolchain: it
-constructs a read-only `StringScanner` as a value, and the compiler rejects that
-with `Error: [4036]`. The tree pins 0.2.5 — the patch release the registry
-names — and that failure is why the upgrade came before the README work. A
-published version cannot be edited in place, so the 0.1.9 source keeps the old
-pin; a version cut from this tree is how a consumer on the current toolchain
-gets a release that builds.
+was published against (0.2.4) does not compile: it constructs a read-only
+`StringScanner` as a value, and the compiler rejects that with `Error: [4036]`.
+The published source fails the same way under an older compiler — moonc 0.10.22
+rejects it too — so the break belongs to the pin and not to the age of the
+compiler. The tree pins 0.2.5 — the patch release the registry names — and that
+failure is why the upgrade came before the README work. A published version
+cannot be edited in place, so the 0.1.9 source keeps the old pin; a version cut
+from this tree is how a consumer on the current toolchain gets a release that
+builds.
 
 That check now runs **inside the release**, and there it is a failure rather
 than a warning. `tools/dep-check.sh --strict` asks the registry for the current
@@ -1324,7 +1333,8 @@ proves is a gate whose silence reads as a pass. These are the gaps:
   server survives a crowd. No claim is made about how this behaves under load.
 - **No older toolchain.** `moon 0.1.20261126` is what was exercised. No earlier version
   has been run against this tree, and the install script serves the current release, so a
-  lower bound cannot honestly be quoted.
+  lower bound cannot honestly be quoted. The older moonc 0.10.22 was run against the
+  published 0.1.9 source, and only to show that the broken pin fails there too.
 - **One browser.** The browser app is exercised by the frontend suite and by the
   integration suite. It has not been driven through a matrix of browsers on real
   machines.
@@ -1346,7 +1356,7 @@ proves is a gate whose silence reads as a pass. These are the gaps:
   the web server, the agent's server, and the browser bundle.
 - [riantr/pyroduct](https://mooncakes.io/docs/riantr/pyroduct@0.1.35) — the
   state machine, the group states and the collective that the ring runs on.
-- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.70) —
+- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.71) —
   the causal estimate.
 
 Outside this repository: **none that the registry knows about.** The registry
@@ -1361,9 +1371,9 @@ cannot be named.
   MAKED is the ring that runs on them.
 - The front end is [rabbita](https://mooncakes.io/docs/moonbit-community/rabbita@0.18.0),
   and the HTTP server the micro-framework sits on is
-  [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.8.11).
+  [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.9.0).
 - The causal estimate is
-  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.70).
+  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.71).
 - The protocol the agent's server speaks is the
   [Model Context Protocol](https://modelcontextprotocol.io), version 2026-07-28.
 - The language is the [MoonBit Language Guide](https://www.moonbitlang.com/docs/).

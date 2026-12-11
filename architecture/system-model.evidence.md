@@ -12,9 +12,9 @@ literal is. Confidence is **high** unless noted otherwise.
 | Module name is `riantr/MAKED` | `moon.mod` | high |
 | Two targets: `js+native` | `moon.mod:43` | high |
 | Six project packages: root, backend, frontend, cmd/server, cmd/web, cmd/mcp | `moon.pkg` files (excluding `.mooncakes/`) | high |
-| Backend is native-only | `backend/moon.pkg:33` (`supported_targets = "native"`) | high |
+| Backend is native-only | `backend/moon.pkg:39` (`supported_targets = "native"`) | high |
 | Frontend is js-only | `frontend/moon.pkg:34` (`supported_targets = "js"`) | high |
-| cmd/server is native executable | `cmd/server/moon.pkg:1,12` | high |
+| cmd/server is native executable | `cmd/server/moon.pkg:1,11` | high |
 | cmd/web is js executable | `cmd/web/moon.pkg:1,8` | high |
 
 ## Backend architecture
@@ -40,8 +40,8 @@ literal is. Confidence is **high** unless noted otherwise.
 | Request wraps moonback Request | `backend/request.mbt:9` | high |
 | Response is a value type with Body enum | `backend/response.mbt:10-21` | high |
 | create_app assembles everything, adds logging middleware | `backend/maked_app.mbt:11-29` | high |
-| SPA fallback distinguishes browser nav from API 404 | `backend/maked_app.mbt:63-101` | high |
-| Static files served from `frontend/dist` | `backend/maked_app.mbt:53-55` | high |
+| SPA fallback distinguishes browser nav from API 404 | `backend/maked_app.mbt:104-144` | high |
+| Static files served from `frontend/dist` | `backend/maked_app.mbt:94-96` | high |
 
 Five of the seventeen fields of `Page` hold a reader's correction: the title
 and the body in each of the two languages, and the moment the correction was
@@ -81,19 +81,21 @@ correction lives beside them rather than in them.
 | moonbit-community/rabbita | 0.18.0 | frontend, cmd/web | `moon.mod:48` |
 | moonbit-community/sqlite3 | 0.2.5 | backend | `moon.mod:49` |
 | moonbit-community/yaml | 0.0.10 | backend | `moon.mod:50` |
-| moonbitlang/async | 0.22.11 | backend, cmd/server, cmd/mcp | `moon.mod:51` |
-| moonbitlang/moonback | 0.8.11 | backend, cmd/server | `moon.mod:52` |
-| moonbitlang/pdflite | 0.4.4 | backend | `moon.mod:53` |
-| moonbitlang/x | 0.5.9 | (transitive) | `moon.mod:54` |
-| riantr/moonbit_doubleML | 0.164.70 | backend | `moon.mod:55` |
-| riantr/pyroduct | 0.1.35 | backend | `moon.mod:56` |
-| colmugx/mcp | 0.21.0 | cmd/mcp | `moon.mod:57` |
+| moonbitlang/moonback | 0.9.0 | backend, cmd/server | `moon.mod:51` |
+| moonbitlang/pdflite | 0.4.5 | backend | `moon.mod:52` |
+| moonbitlang/x | 0.5.10 | (transitive) | `moon.mod:53` |
+| riantr/moonbit_doubleML | 0.164.71 | backend | `moon.mod:54` |
+| riantr/pyroduct | 0.1.35 | backend | `moon.mod:55` |
+| colmugx/mcp | 0.22.0 | cmd/mcp | `moon.mod:56` |
 
 A package is named in the **Used by** column when its own `moon.pkg` imports
 the dependency, in any of its import blocks: a test import is an import too.
-The imports are counted by their module, so `moonbitlang/async` covers
-`moonbitlang/async/fs` and `moonbitlang/async/http`. A dependency that no
-package imports is written `(transitive)`: none of ours imports it.
+The imports are counted by their module, so `moonbitlang/pdflite` covers
+`moonbitlang/pdflite/markdown`. The toolchain's own packages are not
+dependencies on anything outside the tree, so they are not in this table: the
+async runtime and the file operations come from `moonbitlang/core/async`,
+which the toolchain ships. A dependency that no package imports is written
+`(transitive)`: none of ours imports it.
 
 ## Tests
 

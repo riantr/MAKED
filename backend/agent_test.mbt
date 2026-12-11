@@ -701,7 +701,7 @@ async test "the refusal that names a slot carries the slots" {
 /// file a bug against, and the registry is where the two numbers are
 /// compared.
 async test "the version the agent's server reports is the version in moon.mod" {
-  let text = @fs.read_file("moon.mod").text() catch {
+  let text = @fs.read_text("moon.mod") catch {
     err => fail("moon.mod could not be read: " + @debug.to_string(err))
   }
   let mut found = ""

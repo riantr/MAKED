@@ -296,7 +296,7 @@ pub async fn read_local_file(path : String) -> Document? {
   if is_pdf_path(path) {
     return read_pdf_file(path)
   }
-  let text = @fs.read_file(path).text() catch {
+  let text = @fs.read_text(path) catch {
     err => {
       eprintln("error: \{path} unreadable: \{err}")
       return None
@@ -322,13 +322,13 @@ pub async fn read_local_file(path : String) -> Document? {
 /// document: an empty document is a document that says nothing, and the
 /// mapping table would answer "nothing" for it as if the reader had read it.
 pub async fn read_pdf_file(path : String) -> Document? {
-  let data = @fs.read_file(path) catch {
+  let data = @fs.read_binary(path) catch {
     err => {
       eprintln("error: \{path} unreadable: \{err}")
       return None
     }
   }
-  let text = @pdflite_md.pdf_bytes_to_markdown(data.binary()) catch {
+  let text = @pdflite_md.pdf_bytes_to_markdown(data) catch {
     err => {
       eprintln("error: \{path} is not a PDF MAKED can read: \{err}")
       return None

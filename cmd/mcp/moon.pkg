@@ -19,16 +19,28 @@ import {
   "colmugx/mcp/protocol/tool",
   "colmugx/mcp/protocol/types" @mcp_types,
   "colmugx/mcp/runtime",
-  "moonbitlang/async",
-  "moonbitlang/async/io",
-  "moonbitlang/async/stdio",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
 
 supported_targets = "native"
+
+// The SDK 0.22.0 speaks the toolchain's own async: its stdio transport reads
+// and writes `moonbitlang/core/async/io` types. The standalone
+// `moonbitlang/async` package has its own copies of those types, and a
+// writer of one kind cannot be handed to a transport that wants the other.
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async/io",
+    "moonbitlang/core/async/stdio",
+  ],
+)
 
 // The SDK fixes the shape of a tool handler: it takes a request context and
 // the arguments, and answers with a `Result` of a tool result or an MCP

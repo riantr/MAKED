@@ -20,6 +20,10 @@ pub fn Request::verb(self : Request) -> String {
     @http.Options => "OPTIONS"
     @http.Connect => "CONNECT"
     @http.Trace => "TRACE"
+    // An extension method carries its own token, and the token is the
+    // method. The nine above are the ones the server registers; this is the
+    // one a client can invent, and it is not an error to read it.
+    @http.Extension(custom) => custom
   }
 }
 

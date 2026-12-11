@@ -4,13 +4,13 @@
 
 | Package | Import block | Source |
 |---------|-------------|--------|
-| backend/ | sqlite3, yaml, async/fs, async/http, core/debug, core/env, core/json, core/math, core/string, moonback, moonback/unstable_static (@static), pdflite/markdown (@pdflite_md), moonbit_doubleML (@dml), pyroduct/group, pyroduct/society, pyroduct/src (@sm) | `backend/moon.pkg:8-25` |
-| backend/ (test only) | async | `backend/moon.pkg:29-31` |
+| backend/ | sqlite3, yaml, core/async/fs, core/async/http, core/debug, core/encoding/utf8, core/env, core/json, core/math, core/string, moonback, moonback/middlewares/unstable_static (@static), pdflite/markdown (@pdflite_md), moonbit_doubleML (@dml), pyroduct/group, pyroduct/society, pyroduct/src (@sm) | `backend/moon.pkg:8-26` |
+| backend/ (test only) | core/async | `backend/moon.pkg:35-37` |
 | frontend/ | rabbita, rabbita/cmd, rabbita/html, rabbita/http, rabbita/nav, rabbita/sub, rabbita/svg, rabbita/url, core/json, core/math, core/string | `frontend/moon.pkg:16-26` |
 | frontend/ (test only) | core/debug | `frontend/moon.pkg:30-32` |
-| cmd/server/ | backend (@maked), async, async/fs, core/env, core/string, moonback | `cmd/server/moon.pkg:2-9` |
+| cmd/server/ | backend (@maked), core/async/fs, core/env, core/string, moonback | `cmd/server/moon.pkg:3-9` |
 | cmd/web/ | frontend, rabbita | `cmd/web/moon.pkg:2-5` |
-| cmd/mcp/ | backend (@maked), mcp, mcp/tool, mcp/types (@mcp_types), mcp/runtime, async, async/io, async/stdio, core/debug, core/env, core/json, core/string | `cmd/mcp/moon.pkg:16-29` |
+| cmd/mcp/ | backend (@maked), mcp, mcp/protocol/tool, mcp/protocol/types (@mcp_types), mcp/runtime, core/async/io, core/async/stdio, core/debug, core/encoding/utf8, core/env, core/json, core/string | `cmd/mcp/moon.pkg:16-29` |
 
 ## Dependency versions (from moon.mod)
 
@@ -19,13 +19,12 @@
 | moonbit-community/rabbita | 0.18.0 | `moon.mod:48` |
 | moonbit-community/sqlite3 | 0.2.5 | `moon.mod:49` |
 | moonbit-community/yaml | 0.0.10 | `moon.mod:50` |
-| moonbitlang/async | 0.22.11 | `moon.mod:51` |
-| moonbitlang/moonback | 0.8.11 | `moon.mod:52` |
-| moonbitlang/pdflite | 0.4.4 | `moon.mod:53` |
-| moonbitlang/x | 0.5.9 | `moon.mod:54` |
-| riantr/moonbit_doubleML | 0.164.70 | `moon.mod:55` |
-| riantr/pyroduct | 0.1.35 | `moon.mod:56` |
-| colmugx/mcp | 0.21.0 | `moon.mod:57` |
+| moonbitlang/moonback | 0.9.0 | `moon.mod:51` |
+| moonbitlang/pdflite | 0.4.5 | `moon.mod:52` |
+| moonbitlang/x | 0.5.10 | `moon.mod:53` |
+| riantr/moonbit_doubleML | 0.164.71 | `moon.mod:54` |
+| riantr/pyroduct | 0.1.35 | `moon.mod:55` |
+| colmugx/mcp | 0.22.0 | `moon.mod:56` |
 
 ## Change impact evidence
 

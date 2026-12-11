@@ -405,7 +405,7 @@ pub async fn write_corpus_file(config : CorpusConfig) -> Bool {
     return false
   }
   let text = data_text_for(config.path, config.to_json())
-  @fs.write_file(config.path, text) catch {
+  @fs.write_text(config.path, text) catch {
     err => {
       eprintln("error: corpus file \{config.path} unwritable: \{err}")
       return false

@@ -8,9 +8,10 @@
 import {
   "moonbit-community/sqlite3",
   "moonbit-community/yaml",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/http",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/math",
@@ -26,8 +27,13 @@ import {
 
 // `moonbitlang/core/test` is deliberately absent: `assert_eq`/`assert_true`
 // come from the prelude, so importing it is an `unused_package` warning.
+//
+// The async runtime is imported for the tests only: an `async test` block is
+// available only when the package that owns the runtime is imported, and the
+// runtime these tests run on is the toolchain's own -- the same one moonback
+// 0.9.0 and the MCP SDK 0.22.0 run on.
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
 
 supported_targets = "native"

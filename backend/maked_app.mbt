@@ -109,7 +109,7 @@ pub fn spa_fallback(dist : String) -> @moonback.Middleware {
         next(req, res)
         return
       }
-      let data = @fs.read_file(index_path) catch {
+      let data = @fs.read_binary(index_path) catch {
         err => {
           // No bundle built yet. Let the router answer rather than invent a
           // blank page; the server already warns about this at start-up.

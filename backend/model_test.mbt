@@ -444,7 +444,7 @@ test "a machine written in YAML is the machine written in JSON" {
 /// runs, and the name of the file is in the failure: a shipped file that
 /// cannot be read is a shipped file that does not work.
 async fn shipped_model_or_fail(path : String) -> @backend.Model {
-  let text = @fs.read_file(path).text() catch {
+  let text = @fs.read_text(path) catch {
     err =>
       fail("the shipped machine could not be read: " + @debug.to_string(err))
   }

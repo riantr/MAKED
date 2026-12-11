@@ -249,7 +249,7 @@ async test "a table written back is the table that was read" {
   }
   let path = "test_research_table.yaml"
   let text = @backend.data_text_for(path, original.to_json())
-  @fs.write_file(path, text) catch {
+  @fs.write_text(path, text) catch {
     err => fail("the table was not written: " + @debug.to_string(err))
   }
   let read_back = match @backend.read_research_file(path) {
@@ -377,7 +377,7 @@ test "a table with no fallback leaves unknown documents alone" {
 /// The machine that ships with the repository, read from its file.
 async fn shipped_iteration_model() -> @backend.Model {
   let path = "models/product-iteration.json"
-  let text = @fs.read_file(path).text() catch {
+  let text = @fs.read_text(path) catch {
     err =>
       fail("the shipped machine could not be read: " + @debug.to_string(err))
   }
@@ -395,7 +395,7 @@ async fn shipped_iteration_model() -> @backend.Model {
 /// The mapping table that ships with the repository, read from its file.
 async fn shipped_iteration_table() -> @backend.ResearchConfig {
   let path = "research/product-iteration.yaml"
-  let text = @fs.read_file(path).text() catch {
+  let text = @fs.read_text(path) catch {
     err => fail("the shipped table could not be read: " + @debug.to_string(err))
   }
   let json = match @backend.parse_data_text("research", path, text) {

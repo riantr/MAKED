@@ -227,7 +227,7 @@ async test "a corpus written back is the corpus that was read" {
   let original = corpus_from(corpus_payload("local", "", "", "./notes", 5))
   let path = "test_corpus_file.yaml"
   let text = @backend.data_text_for(path, original.to_json())
-  @fs.write_file(path, text) catch {
+  @fs.write_text(path, text) catch {
     err => fail("the corpus was not written: " + @debug.to_string(err))
   }
   let read_back = match @backend.read_corpus_file(path) {
@@ -247,7 +247,7 @@ async test "a corpus written back is the corpus that was read" {
 /// A corpus file MAKED cannot read is refused rather than half-read.
 async test "a corpus file that cannot be read is refused" {
   let path = "test_corpus_broken.yaml"
-  @fs.write_file(path, "this is not a corpus at all") catch {
+  @fs.write_text(path, "this is not a corpus at all") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let read = @backend.read_corpus_file(path)
@@ -414,16 +414,16 @@ test "a file with no heading is titled by its first line" {
 /// A local corpus is the documents in the folder it names.
 async test "a local corpus is the documents in the folder it names" {
   let dir = "test_corpus_dir"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.write_file(
+  @fs.write_text(
     dir + "/note.md",
     "# A Reported Failure\n\nWe fail at scale.\n",
   ) catch {
     err => fail("the note was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/ignored.png", "not a document") catch {
+  @fs.write_text(dir + "/ignored.png", "not a document") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let corpus = corpus_from(corpus_payload("local", "", "", dir, 10))
@@ -437,7 +437,7 @@ async test "a local corpus is the documents in the folder it names" {
   @fs.remove(dir + "/ignored.png") catch {
     _ => ()
   }
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   // One document: the picture is not a document, and it is left alone
@@ -484,25 +484,25 @@ test "a page marker in the text is not the title" {
 /// until something puts it in order.
 async test "a local folder is read in path order" {
   let dir = "test_corpus_order"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.mkdir(dir + "/a", recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir + "/a", recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.mkdir(dir + "/d", recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir + "/d", recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/b.txt", "Second\n") catch {
+  @fs.write_text(dir + "/b.txt", "Second\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/c.txt", "Third\n") catch {
+  @fs.write_text(dir + "/c.txt", "Third\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/a/first.txt", "First\n") catch {
+  @fs.write_text(dir + "/a/first.txt", "First\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/d/fourth.txt", "Fourth\n") catch {
+  @fs.write_text(dir + "/d/fourth.txt", "Fourth\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let documents = match @backend.read_local_documents(dir, 10) {
@@ -521,13 +521,13 @@ async test "a local folder is read in path order" {
   @fs.remove(dir + "/d/fourth.txt") catch {
     _ => ()
   }
-  @fs.rmdir(dir + "/a") catch {
+  @fs.remove(dir + "/a") catch {
     _ => ()
   }
-  @fs.rmdir(dir + "/d") catch {
+  @fs.remove(dir + "/d") catch {
     _ => ()
   }
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   assert_eq(documents.length(), 4)
@@ -600,7 +600,7 @@ fn pad_offset(number : Int32) -> String {
 /// A PDF is read as the markdown it holds.
 async test "a pdf is read as the markdown it holds" {
   let path = "test_corpus_sample.pdf"
-  @fs.write_file(path, sample_pdf()) catch {
+  @fs.write_text(path, sample_pdf()) catch {
     err => fail("the pdf was not written: " + @debug.to_string(err))
   }
   let document = @backend.read_pdf_file(path)
@@ -621,7 +621,7 @@ async test "a pdf is read as the markdown it holds" {
 /// document.
 async test "a file that is not a pdf is refused" {
   let path = "test_corpus_broken.pdf"
-  @fs.write_file(path, "this is not a pdf") catch {
+  @fs.write_text(path, "this is not a pdf") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let document = @backend.read_pdf_file(path)
@@ -662,12 +662,12 @@ async test "a local corpus that names a folder that is not there says so" {
 /// reading a missing folder as an empty one.
 async test "a local corpus that names an empty folder is an empty corpus" {
   let dir = "test_corpus_empty_dir"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
   let corpus = corpus_from(corpus_payload("local", "", "", dir, 10))
   let read = @backend.fetch_corpus(corpus)
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   match read {
@@ -689,22 +689,22 @@ async test "a local corpus that names an empty folder is an empty corpus" {
 /// left alone, and it is not part of the corpus.
 async test "a corpus that holds more than was asked for says how many" {
   let dir = "test_corpus_capped"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/first.md", "First\n") catch {
+  @fs.write_text(dir + "/first.md", "First\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/second.md", "Second\n") catch {
+  @fs.write_text(dir + "/second.md", "Second\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/third.md", "Third\n") catch {
+  @fs.write_text(dir + "/third.md", "Third\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/fourth.md", "Fourth\n") catch {
+  @fs.write_text(dir + "/fourth.md", "Fourth\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/not_a_document.png", "not a document") catch {
+  @fs.write_text(dir + "/not_a_document.png", "not a document") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let read = @backend.read_local_documents(dir, 2)
@@ -723,7 +723,7 @@ async test "a corpus that holds more than was asked for says how many" {
   @fs.remove(dir + "/not_a_document.png") catch {
     _ => ()
   }
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   match read {
@@ -744,17 +744,17 @@ async test "a corpus that holds more than was asked for says how many" {
 /// a corpus that was read whole would be a lie in the other direction.
 async test "a corpus that was read whole says it was read whole" {
   let dir = "test_corpus_whole"
-  @fs.mkdir(dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
     err => fail("the folder was not made: " + @debug.to_string(err))
   }
-  @fs.write_file(dir + "/only.md", "Only one\n") catch {
+  @fs.write_text(dir + "/only.md", "Only one\n") catch {
     err => fail("the file was not written: " + @debug.to_string(err))
   }
   let read = @backend.read_local_documents(dir, 10)
   @fs.remove(dir + "/only.md") catch {
     _ => ()
   }
-  @fs.rmdir(dir) catch {
+  @fs.remove(dir) catch {
     _ => ()
   }
   match read {
