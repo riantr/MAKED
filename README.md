@@ -362,6 +362,15 @@ cannot be edited in place, so the 0.1.9 source keeps the old pin; a version cut
 from this tree is how a consumer on the current toolchain gets a release that
 builds.
 
+**v0.1.10 is that version, and a consumer has built it.** In a folder of its
+own, with no MAKED source in it, `moon add riantr/MAKED` resolved the newest
+release and pinned `riantr/MAKED@0.1.10`; `moon check --target native` reported
+no errors, and `moon run` printed `0.1.10` — the version the published package
+reports about itself. The same consumer with a call that cannot exist goes red
+(`Error: [4021]`, one error), so the green is a check that has the power to say
+no and not a file that was never looked at. The published 0.1.9 could not be
+checked this way at all: its pin is refused before the compiler is reached.
+
 That check now runs **inside the release**, and there it is a failure rather
 than a warning. `tools/dep-check.sh --strict` asks the registry for the current
 version of every dependency in `moon.mod`, and the release stops if one has
