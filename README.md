@@ -875,6 +875,8 @@ MAKED_moonbit/
 │   ├── society.yaml
 │   ├── corpus-arxiv.yaml
 │   ├── corpus-local.yaml
+│   ├── qa-flywheel.yaml              # the QA flywheel's mapping table
+│   ├── qa-flywheel-corpus.yaml       # the QA flywheel's corpus, and where it lives
 │   └── notes/                        # the corpus the local example names
 │       └── failed-launch.md
 ├── tools/
