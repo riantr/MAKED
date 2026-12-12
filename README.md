@@ -265,20 +265,27 @@ person. `RUN.txt` inside the archive says the same thing. Downloads:
 <https://github.com/riantr/MAKED/releases>
 
 **v0.1.9 carries two of the three archives.** Its Linux and Windows archives are
-attached to the release page. The macOS archive was never built: the `macos-14` arm64
-runner is not available on this account, and that platform's job never started. The
-workflow now attaches whatever the platform builds produced, so one missing runner can
-still fail its own platform but can no longer take the other archives down with it —
-v0.1.9's page is the one that predates that change. The macOS archive is one re-run
-away once a runner exists on the account, and it needs no change to the code:
+attached to the release page. The macOS archive was never built, and this account was
+not the reason: the workflow asked for the `macos-14` label, GitHub had retired the
+configuration that label resolved to, and the job was cancelled before it ran a single
+step — "The configuration 'macos-14-arm64-us-default' is not supported". The workflow
+now asks for `macos-15`, the arm64 label GitHub offers today. Arm64 is not a
+preference: the toolchain installer recognises "Darwin arm64", "Linux x86_64" and
+"Linux aarch64" only, so the Intel macOS runner GitHub also offers, `macos-15-intel`,
+fails with "Unsupported platform".
 
-```bash
-gh run rerun 42629742065 --failed
-```
+That archive is not coming from that tag, and a re-run cannot bring it: a re-run uses
+the workflow as it was committed at the tag, which still asks for `macos-14`, and that
+source pins a dependency the current toolchain refuses to compile — the 0.2.4 sqlite3
+release fails with `Error: [4036]` (see **What the release was checked on**). The next
+release has to be cut from this tree.
 
-A macOS user is served by the docker image above and `moon run` until then. The
-workflow is what this table describes; the state of one release page is a fact about
-that page, and it is written down here rather than left for a reader to discover.
+The workflow now attaches whatever the platform builds produced, so one missing runner
+can still fail its own platform but can no longer take the other archives down with it —
+v0.1.9's page is the one that predates that change. A macOS user is served by the docker
+image above and `moon run` until then. The workflow is what this table describes; the
+state of one release page is a fact about that page, and it is written down here rather
+than left for a reader to discover.
 
 ### What the release was checked on
 
@@ -368,7 +375,8 @@ Six changes, and **none of them breaks the published surface**:
   so an agent user had to compile the MCP server themselves. The workflow now builds it
   and stages it in every archive, and the table that names those assets says so.
   v0.1.9's release page carries the Linux and Windows archives; the macOS one was
-  never built — the runner is unavailable — and is one re-run away once it exists.
+  never built — the label it asked for had been retired — and it is not coming from
+  a re-run of that release.
 - **The reader can change the machine from the page.** `PUT /api/model` and a
   machine panel on the index page: which machine is running, the machines the
   server can offer, the folder a machine file of the reader's own goes in, and
@@ -1011,8 +1019,8 @@ instead, on the port you name.
 > The agent's server **is** in the published release artifacts: the archive carries the web
 > server, the browser bundle and the agent's server. Unpack it and an agent can drive MAKED
 > over MCP without a toolchain. (v0.1.9's release page carries the Linux and Windows
-> archives; the macOS one needs a runner the account does not have yet — the table under
-> **Install** names what the workflow builds.)
+> archives; the macOS one is not coming from a re-run of that release — the table
+> under **Install** names what the workflow builds.)
 
 Two things about this protocol version are worth knowing before you wire it up:
 
@@ -1338,8 +1346,11 @@ proves is a gate whose silence reads as a pass. These are the gaps:
 - **One browser.** The browser app is exercised by the frontend suite and by the
   integration suite. It has not been driven through a matrix of browsers on real
   machines.
-- **No macOS archive.** The `macos-14` arm64 runner is not available on this account, so
-  the macOS archive has never been produced by this workflow.
+- **No macOS archive.** The `macos-14` label the workflow asked for had been retired by
+  GitHub, so that leg never started and the release page carries two archives of three.
+  The workflow now asks for `macos-15`; that label has not yet been shown to schedule an
+  arm64 runner on this account, and no release cut from this tree has been published
+  either way.
 - **The third-party analysers are not gates.** `riantr/LunaFlow` and
   `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
   LunaFlow's 68 findings were checked against the source one by one, and none of them

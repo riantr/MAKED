@@ -258,10 +258,17 @@ jobs:
           - os: ubuntu-latest
             target: linux-x86_64
             archive: tar.gz
-          # macos-14 is the arm64 runner, and it has to be: the toolchain
-          # installer recognises "Darwin arm64" and "Linux x86_64" only, so
-          # an Intel macOS runner fails with "Unsupported platform".
-          - os: macos-14
+          # macos-15 is the arm64 runner, and it has to be: the toolchain
+          # installer recognises "Darwin arm64", "Linux x86_64" and "Linux
+          # aarch64" only, so an Intel macOS runner fails with "Unsupported
+          # platform" -- even though GitHub offers one, as macos-15-intel.
+          #
+          # The label was macos-14 until this change, and this account was not
+          # the reason it failed: GitHub had retired the configuration that
+          # label resolved to, and the job was cancelled before it ran a
+          # single step, with "The configuration 'macos-14-arm64-us-default'
+          # is not supported". macos-15 is the arm64 label GitHub offers now.
+          - os: macos-15
             target: macos-arm64
             archive: tar.gz
           - os: windows-latest
@@ -456,10 +463,10 @@ jobs:
   # ---------------------------------------------------------------------
   # The binaries go on the release itself, so there is one place to look.
   #
-  # Best-effort by design. A platform whose runner is not available on the
-  # account fails the binaries job -- v0.1.9 lost its whole archive set that
-  # way: the macos-14 arm64 runner is unsupported here, that leg never
-  # started, and with `needs: [publish, binaries]` alone THIS job was
+  # Best-effort by design. A platform whose runner cannot be scheduled fails
+  # the binaries job -- v0.1.9 lost its whole archive set that way: the
+  # macos-14 label resolved to a configuration GitHub had retired, so that
+  # leg never started, and with `needs: [publish, binaries]` alone THIS job was
   # skipped, so the linux and windows archives never reached the page even
   # though they were built. A release that attaches two of three archives is
   # more useful than one that attaches none, so this job runs whatever the
