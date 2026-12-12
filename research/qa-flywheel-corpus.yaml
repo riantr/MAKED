@@ -1,0 +1,15 @@
+# The QA flywheel's corpus.
+#
+# The built-in corpus is an arxiv query about spiking neural networks. The
+# flywheel reads the round's own QA results instead: one document per finding
+# the published scanner reported over the corpus of projects, each carrying the
+# verdict the round's reading reached, plus the round's measurements.
+#
+# The documents live with the round's evidence, in the scanner's own tree
+# under `docs/qa/flywheel-2026-12-12/experience/` -- committed, so the round
+# is reproducible and not a reading of a temporary directory.
+format: maked.corpus.v1
+source:
+  kind: local
+  path: "D:/src/MiniMax/Projects/MoonBit/moonbit_LunaShield/docs/qa/flywheel-2026-12-12/experience"
+  max_results: 165

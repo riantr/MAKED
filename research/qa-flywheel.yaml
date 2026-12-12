@@ -1,0 +1,119 @@
+# The QA flywheel's mapping table.
+#
+# The built-in table is about papers: a claim of superiority, a new method, a
+# survey. The flywheel reads QA RESULT documents, so the words it matches are
+# the words a QA report carries.
+#
+# Each rule names a slot of the BUILT-IN model, and the slot is what the
+# transition table reads. The eight are: occasion, orientation, antecedent,
+# act, feedback, hold, cobeing, unveil.
+#
+# THE SLOT IS NOT CHOSEN BY MEANING HERE. The machine's cycle was measured by
+# walking it: the road out of each domain's anchor is ONE slot, and the cycle
+# is
+#
+#   M act -> D hold -> E hold -> A unveil -> K feedback -> M
+#
+# A document therefore carries the slot it drives, and this table reads that
+# slot back. What the document MEANS is the verdict on the document itself,
+# and the verdict's rule is matched first, so a document's meaning is named
+# in the session trail and its movement is the machine's own.
+#
+# The reading, domain by domain:
+#
+#   act       -- the Model has to act: its verdict was wrong. This is the
+#                Attack's edge into the Model, and the only phase that changes
+#                the Model.
+#   hold      -- the Experience absorbs it: a fixture, a deliberate example, a
+#                by-design site. Nothing is owed.
+#   unveil    -- the Attack reveals: a real defect, or a limit of what the
+#                measurement can see.
+#   occasion  -- the Data is the situation given: the sweep itself.
+#   cobeing   -- the Data and the peer together: the sibling project's own
+#                labelled ground truth about this scanner.
+#   feedback  -- the Knowledge is fed back: what the round concluded.
+#
+# THE ORDER IS THE PRIORITY, and the first rule that matches wins. The
+# markers come first, because a marker is what the document SAYS it is,
+# while the prose around it is the round's own wording -- and a wording that
+# happened to contain another rule's word would otherwise move the document
+# to a slot nobody chose for it.
+format: maked.research.v1
+mapping:
+  - label: A finding the scanner got wrong
+    label_zh: 扫描器判错的一条发现
+    keywords:
+      - "verdict: false positive"
+    keywords_zh:
+      - "判词：假阳性"
+    slot: act
+    notes: The Model's verdict was wrong here, and the Model has to act.
+    notes_zh: Model 的判词错了，而 Model 要动。
+  - label: A real defect in the scanned code
+    label_zh: 被扫代码里的一处缺陷
+    keywords:
+      - "verdict: true positive"
+    keywords_zh:
+      - "判词：真阳性"
+    slot: unveil
+    notes: The Attack reveals a real defect.
+    notes_zh: 攻击揭出了一处真实缺陷。
+  - label: A deliberate fixture or a by-design site
+    label_zh: 一个故意的夹具或一处设计上如此的现场
+    keywords:
+      - "verdict: by design"
+      - "verdict: not judged"
+    keywords_zh:
+      - "判词：设计如此"
+    slot: hold
+    notes: The rule firing here is the rule working, or the site is deliberate.
+    notes_zh: 规则在这里报出来，是规则在正常工作。
+  - label: The measurement itself
+    label_zh: 测量本身
+    keywords:
+      - "slot: occasion"
+    keywords_zh:
+      - "处境"
+    slot: occasion
+    notes: The Data is the situation given.
+    notes_zh: 数据是被给予的处境。
+  - label: The peer's own ground truth
+    label_zh: 对端自己的真值集
+    keywords:
+      - "slot: cobeing"
+    keywords_zh:
+      - "共在"
+    slot: cobeing
+    notes: Another project says something about this scanner.
+    notes_zh: 另一个项目对这台扫描器说了什么。
+  - label: What the round concluded
+    label_zh: 这一轮的结论
+    keywords:
+      - "slot: feedback"
+    keywords_zh:
+      - "反馈"
+    slot: feedback
+    notes: The Knowledge is fed back into the Model.
+    notes_zh: 知识被回灌进 Model。
+  - label: A limit of what the measurement covers
+    label_zh: 这次测量覆盖不到的一处限制
+    keywords:
+      - "slot: unveil"
+    keywords_zh:
+      - "揭蔽"
+    slot: unveil
+    notes: The Attack reveals a blind spot.
+    notes_zh: 攻击揭出了一处盲区。
+  - label: A change that is owed
+    label_zh: 一处该做的改动
+    keywords:
+      - "slot: act"
+    keywords_zh:
+      - "行动"
+    slot: act
+    notes: The Model has to change, and the change is a release.
+    notes_zh: Model 要改，而改动要发版。
+fallback:
+  label: Anything else
+  label_zh: 其他
+  slot: antecedent
