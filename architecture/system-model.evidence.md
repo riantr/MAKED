@@ -13,9 +13,9 @@ literal is. Confidence is **high** unless noted otherwise.
 | Two targets: `js+native` | `moon.mod:43` | high |
 | Six project packages: root, backend, frontend, cmd/server, cmd/web, cmd/mcp | `moon.pkg` files (excluding `.mooncakes/`) | high |
 | Backend is native-only | `backend/moon.pkg:39` (`supported_targets = "native"`) | high |
-| Frontend is js-only | `frontend/moon.pkg:34` (`supported_targets = "js"`) | high |
+| Frontend is js-only | `frontend/moon.pkg:28` (`supported_targets = "js"`) | high |
 | cmd/server is native executable | `cmd/server/moon.pkg:1,11` | high |
-| cmd/web is js executable | `cmd/web/moon.pkg:1,8` | high |
+| cmd/web is js executable | `cmd/web/moon.pkg:1,7` | high |
 
 ## Backend architecture
 
@@ -78,7 +78,7 @@ correction lives beside them rather than in them.
 
 | Dependency | Version | Used by | Source |
 |-----------|---------|---------|--------|
-| moonbit-community/rabbita | 0.18.0 | frontend, cmd/web | `moon.mod:48` |
+| moonbit-community/rabbita | 0.18.0 | frontend | `moon.mod:48` |
 | moonbit-community/sqlite3 | 0.2.5 | backend | `moon.mod:49` |
 | moonbit-community/yaml | 0.0.10 | backend | `moon.mod:50` |
 | moonbitlang/moonback | 0.9.0 | backend, cmd/server | `moon.mod:51` |

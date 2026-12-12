@@ -2,7 +2,6 @@ pkgtype(kind: "executable")
 
 import {
   "riantr/MAKED/frontend",
-  "moonbit-community/rabbita",
 }
 
 supported_targets = "js"

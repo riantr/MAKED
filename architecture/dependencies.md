@@ -25,7 +25,7 @@ communicate only through the JSON API contract at runtime.
 | `backend/` | (none) | moonback, moonback/middlewares/unstable_static, sqlite3, yaml, core/async/fs, core/async/http, core/encoding/utf8, pdflite/markdown, moonbit_doubleML, pyroduct (src, group, society), core (debug, env, json, math, string) |
 | `frontend/` | (none) | rabbita, rabbita/cmd, rabbita/html, rabbita/http, rabbita/nav, rabbita/sub, rabbita/svg, rabbita/url, core (json, math, string) |
 | `cmd/server/` | backend | moonback, core/async/fs, core/env, core/string |
-| `cmd/web/` | frontend | rabbita |
+| `cmd/web/` | frontend | (none) |
 | `cmd/mcp/` | backend | colmugx/mcp, colmugx/mcp/protocol/tool, colmugx/mcp/protocol/types, colmugx/mcp/runtime, core/async/io, core/async/stdio, core/encoding/utf8, core (debug, env, json, string) |
 | root `moon.pkg` | (empty) | (none) |
 

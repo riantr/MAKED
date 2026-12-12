@@ -347,7 +347,7 @@ fn strip_bom(text : String) -> String {
 /// Nothing for a blank line, and nothing for a notification. A line that is
 /// not a message at all is the SDK's business: it answers with a parse
 /// error, which is more use to the client than silence.
-async fn answer_line(server : @mcp.MCPServer, message : String) -> String? {
+async fn answer_line(server : @mcp_sdk.MCPServer, message : String) -> String? {
   if message.is_empty() {
     return None
   }
@@ -408,7 +408,7 @@ async fn write_line(
 /// reaches EOF the SDK closes the transport, and the answers still queued
 /// behind it are dropped. A client that writes a file of requests and
 /// closes the pipe is in a race it does not know it is in.
-async fn serve_stdio(server : @mcp.MCPServer) -> Unit {
+async fn serve_stdio(server : @mcp_sdk.MCPServer) -> Unit {
   let input = @stdio.stdin
   let writer = @io.BufferedWriter(@stdio.stdout, size=8192)
   let mut running = true
@@ -446,8 +446,8 @@ async fn serve_stdio(server : @mcp.MCPServer) -> Unit {
 /// no handler here is a tool this server does not have, and the
 /// integration suite compares the two lists so that the difference cannot
 /// go unnoticed.
-fn build_server() -> @mcp.MCPServer raise @mcp_types.MCPError {
-  let mut server = @mcp.MCPServer::MCPServer("maked", @maked.MAKED_VERSION)
+fn build_server() -> @mcp_sdk.MCPServer raise @mcp_types.MCPError {
+  let mut server = @mcp_sdk.MCPServer::MCPServer("maked", @maked.MAKED_VERSION)
     .with_title("MAKED")
     .with_description(
       "MAKED: the adversarial knowledge loop. Three layers -- the subject (a ring of five domains), the group, and the collective. The tools here read and move the subject loop and the collective.",

@@ -5868,13 +5868,22 @@ code_sql_library() {
 }
 
 # The library the MCP server uses: the tree's MCP one.
+#
+# The library is the one the server's MANIFEST imports, and not the one the
+# source happens to spell: a package binds a library under a name of its
+# own, and a gate that looked for the name would stop finding the library
+# the moment the binding was renamed -- and would read the MCP edge as one
+# the web server carries, which is a different claim about the tree.
 code_mcp_library() {
-  local lib
-  for lib in $DSL_TECH_LIBS; do
-    if grep -q "@$lib\." cmd/mcp/main.mbt 2>/dev/null; then
-      echo "$lib"
-      return
-    fi
+  local lib path last
+  for path in $(sed -nE 's/^[[:blank:]]*"([^"]+)".*/\1/p' cmd/mcp/moon.pkg 2>/dev/null); do
+    last="${path##*/}"
+    for lib in $DSL_TECH_LIBS; do
+      if [ "$last" = "$lib" ]; then
+        echo "$lib"
+        return
+      fi
+    done
   done
 }
 

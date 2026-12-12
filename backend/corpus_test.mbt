@@ -799,8 +799,8 @@ test "a feed that was read whole says how many it holds" {
 ///|
 /// The corpus says where it reads from, in words.
 test "the corpus says where it reads from" {
-  let local = corpus_from(corpus_payload("local", "", "", "./notes", 10))
-  assert_true(local.describe().contains("./notes"))
+  let notes = corpus_from(corpus_payload("local", "", "", "./notes", 10))
+  assert_true(notes.describe().contains("./notes"))
   let feed = corpus_from(
     corpus_payload("rss", "", "https://example.com/feed", "", 10),
   )

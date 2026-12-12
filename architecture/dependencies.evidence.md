@@ -6,11 +6,10 @@
 |---------|-------------|--------|
 | backend/ | sqlite3, yaml, core/async/fs, core/async/http, core/debug, core/encoding/utf8, core/env, core/json, core/math, core/string, moonback, moonback/middlewares/unstable_static (@static), pdflite/markdown (@pdflite_md), moonbit_doubleML (@dml), pyroduct/group, pyroduct/society, pyroduct/src (@sm) | `backend/moon.pkg:8-26` |
 | backend/ (test only) | core/async | `backend/moon.pkg:35-37` |
-| frontend/ | rabbita, rabbita/cmd, rabbita/html, rabbita/http, rabbita/nav, rabbita/sub, rabbita/svg, rabbita/url, core/json, core/math, core/string | `frontend/moon.pkg:16-26` |
-| frontend/ (test only) | core/debug | `frontend/moon.pkg:30-32` |
+| frontend/ | rabbita, rabbita/cmd, rabbita/html, rabbita/http, rabbita/nav, rabbita/sub, rabbita/svg, rabbita/url, core/json, core/math, core/string | `frontend/moon.pkg:14-26` |
 | cmd/server/ | backend (@maked), core/async/fs, core/env, core/string, moonback | `cmd/server/moon.pkg:3-9` |
-| cmd/web/ | frontend, rabbita | `cmd/web/moon.pkg:2-5` |
-| cmd/mcp/ | backend (@maked), mcp, mcp/protocol/tool, mcp/protocol/types (@mcp_types), mcp/runtime, core/async/io, core/async/stdio, core/debug, core/encoding/utf8, core/env, core/json, core/string | `cmd/mcp/moon.pkg:16-29` |
+| cmd/web/ | frontend | `cmd/web/moon.pkg:3-5` |
+| cmd/mcp/ | backend (@maked), mcp (@mcp_sdk), mcp/protocol/tool, mcp/protocol/types (@mcp_types), mcp/runtime, core/async/io, core/async/stdio, core/debug, core/encoding/utf8, core/env, core/json, core/string | `cmd/mcp/moon.pkg:20-33` |
 
 ## Dependency versions (from moon.mod)
 

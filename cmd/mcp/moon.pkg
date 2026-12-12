@@ -9,13 +9,17 @@
 // is needed. The web panel and the agent read the same machine.
 //
 // `colmugx/mcp` is the Model Context Protocol SDK. The server part is
-// `@mcp`; the protocol types are `@mcp_types`; the tool result is
+// `@mcp_sdk`; the protocol types are `@mcp_types`; the tool result is
 // `@tool`; and the request context the handlers are given is `@runtime`.
+//
+// The SDK is bound under a name of its own because the blackbox tests of
+// this package are given the package itself as `@mcp`, and a package that
+// imports the SDK under the same name says two things at once.
 pkgtype(kind: "executable")
 
 import {
   "riantr/MAKED/backend" @maked,
-  "colmugx/mcp",
+  "colmugx/mcp" @mcp_sdk,
   "colmugx/mcp/protocol/tool",
   "colmugx/mcp/protocol/types" @mcp_types,
   "colmugx/mcp/runtime",

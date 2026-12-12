@@ -19,7 +19,7 @@
 | Claim | Source | Confidence |
 |-------|--------|------------|
 | Backend built with `--target native` | `cmd/server/moon.pkg:11` | high |
-| Frontend built with `--target js` | `cmd/web/moon.pkg:8` | high |
+| Frontend built with `--target js` | `cmd/web/moon.pkg:7` | high |
 | cmd/web produces single self-contained main.js | `cmd/web/main.mbt:1-6` | high |
 | No bundler or import map needed | `cmd/web/main.mbt:4-5` | high |
 | frontend/dist contains index.html, main.js, styles.css | `frontend/dist/` directory listing | high |

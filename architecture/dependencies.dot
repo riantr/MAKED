@@ -146,8 +146,9 @@ digraph maked_dependencies {
   frontend -> rabbita_url [label="Url type"]
 
   // --- Entry point external edges ---
+  // cmd/web has none: it mounts the frontend's app, and the frontend is the
+  // package that imports rabbita.
   cmd_server -> moonback [label="App + listen +\nserve"]
-  cmd_web -> rabbita [label="new().mount()"]
   cmd_mcp -> mcp [label="the protocol"]
   cmd_mcp -> mcp_tool [label="tool results"]
   cmd_mcp -> mcp_types [label="protocol types"]

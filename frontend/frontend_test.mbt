@@ -1891,12 +1891,12 @@ test "the reader can replace the corpus" {
 /// is a shape the server has to guess at, and a path sent as a query is a
 /// corpus that names nothing.
 test "the corpus the reader named is the corpus that is asked for" {
-  let local = @frontend.corpus_payload("local", "./my_notes", "30")
-  let source = match @frontend.field(local, "source") {
+  let payload = @frontend.corpus_payload("local", "./my_notes", "30")
+  let source = match @frontend.field(payload, "source") {
     Some(obj) => obj
     None => Json::empty_object()
   }
-  assert_eq(@frontend.get_string(local, "format", ""), "maked.corpus.v1")
+  assert_eq(@frontend.get_string(payload, "format", ""), "maked.corpus.v1")
   assert_eq(@frontend.get_string(source, "kind", ""), "local")
   assert_eq(@frontend.get_string(source, "path", ""), "./my_notes")
   assert_eq(@frontend.get_string(source, "query", ""), "")
@@ -2251,7 +2251,10 @@ test "the balance verdict says which variables the groups differ on" {
 
 ///|
 /// A group that does not overlap on a variable is not reported as close.
-test "a variable the groups do not overlap on is not reported as close" {
+///
+/// The summary is built by hand, so this is about the verdict and not about
+/// how the summary was assembled.
+test "a separated summary is not reported as close" {
   let separated = @frontend.BalanceSummary::{
     name: "author count",
     treated_mean: 3.0,
@@ -2325,7 +2328,10 @@ test "a refusal carries the balance that is the evidence for it" {
 
 ///|
 /// A group that does not overlap on a variable is not reported as close.
-test "a variable the groups do not overlap on is not reported as close" {
+///
+/// The summary comes from a refusal -- the corpus cannot support an estimate
+/// -- and the verdict still says the groups do not overlap.
+test "a refusal's separated group is not reported as close" {
   let summary = @frontend.causal_summary(causal_refusal_payload())
   let verdict = @frontend.balance_verdict(summary.balance[0], en())
   assert_true(verdict.contains("do not overlap"))
@@ -3662,11 +3668,11 @@ test "a correction leaves the record where it was" {
 }
 
 ///|
-/// A refused correction says why.
+/// A refused entry correction says why.
 ///
 /// The status code never reaches the client, so the body is the only place a
 /// reason can come from.
-test "a refused correction says why" {
+test "a refused entry correction says why" {
   let body : Json = {
     "error": "not_found",
     "id": 7,
@@ -4012,13 +4018,13 @@ test "the corrected page keeps its place" {
 }
 
 ///|
-/// A refused correction says why.
+/// A refused page correction says why.
 ///
 /// The status code never reaches the client -- rabbita's HTTP client hands
 /// over the body whatever the status was -- so the body is the only place a
 /// reason can come from. A refusal that lost its reason would be a click
 /// that did nothing and said nothing.
-test "a refused correction says why" {
+test "a refused page correction says why" {
   let body : Json = {
     "error": "not_found",
     "slug": "model",

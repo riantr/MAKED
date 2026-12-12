@@ -5581,10 +5581,22 @@ function Get-SqlLibrary {
 }
 
 # The library the MCP server uses: the tree's MCP one.
+#
+# The library is the one the server's MANIFEST imports, and not the one the
+# source happens to spell: a package binds a library under a name of its
+# own, and a gate that looked for the name would stop finding the library
+# the moment the binding was renamed -- and would read the MCP edge as one
+# the web server carries, which is a different claim about the tree.
 function Get-McpLibrary {
-  $text = [System.IO.File]::ReadAllText((Join-Path $PWD 'cmd/mcp/main.mbt'), $enc)
-  foreach ($lib in $script:dslTechLibs) {
-    if ($text.Contains('@' + $lib + '.')) { return $lib }
+  $lines = [System.IO.File]::ReadAllLines((Join-Path $PWD 'cmd/mcp/moon.pkg'), $enc)
+  foreach ($line in $lines) {
+    $m = [regex]::Match($line, '^[ \t]*"([^"]+)"')
+    if (-not $m.Success) { continue }
+    $parts = $m.Groups[1].Value.Split('/')
+    $last = $parts[$parts.Count - 1]
+    foreach ($lib in $script:dslTechLibs) {
+      if ($last -ceq $lib) { return $lib }
+    }
   }
   ''
 }
@@ -8856,7 +8868,14 @@ function Get-ManifestFileBlocks {
     }
     $block += $line
   }
-  $out
+  # The blocks are returned WRAPPED, and that is the whole difference between
+  # a manifest with several imports and a manifest with one. A function that
+  # returns an array of one has that one unwrapped, so a tuple of three
+  # fields comes back as the three fields: the kind of the block would be
+  # read as its first letter and the rule would find no import at all in a
+  # package that declares one. The bash twin has no such unwrapping, so the
+  # two twins would disagree about a tree the bash one read correctly.
+  return ,$out
 }
 
 # The name the table gives an import path: the path without its owner, so

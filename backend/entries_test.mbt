@@ -306,7 +306,7 @@ async test "updating an id that was never issued reports false" {
 /// that refuses it is the one rule.
 async test "a correction is checked the same way a new record is" {
   let db = open_entries_db("update_checked")
-  let entry = db.insert_entry("M", "my model", "")
+  let _ = db.insert_entry("M", "my model", "")
   // The server checks before it writes, so the row is only ever changed by a
   // payload that passed the same check as a new record.
   match
