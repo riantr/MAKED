@@ -8,7 +8,7 @@
 
 **An adversarial knowledge loop that shows its working.**
 
-Current release: **v0.1.9** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.9) on mooncakes.io.
+Current release: **v0.1.10** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.10) on mooncakes.io.
 
 MAKED is a five-domain ring — **Model → Data → Experience → Attack → Knowledge** — in which
 each domain is the adversarial overcoming of the one before it. The loop is driven by a
@@ -218,7 +218,7 @@ Then add the package you want to your `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/MAKED/backend@0.1.9" @maked,
+  "riantr/MAKED/backend@0.1.10" @maked,
 }
 ```
 
@@ -273,6 +273,15 @@ now asks for `macos-15`, the arm64 label GitHub offers today. Arm64 is not a
 preference: the toolchain installer recognises "Darwin arm64", "Linux x86_64" and
 "Linux aarch64" only, so the Intel macOS runner GitHub also offers, `macos-15-intel`,
 fails with "Unsupported platform".
+
+The label has been shown to schedule a runner on this account. A probe run
+(48926744393) dispatched the publish workflow with a tag that does not exist: the
+macOS leg was given a `macos-15` runner — the arm64 label, the one this account
+offers — and a job with thirteen steps to work through, where the retired label
+had given no runner at all. The probe published nothing: the checkout of the
+missing tag fails first, and every later step waits on the publish job, so
+nothing reached the registry and no release was created. What it settled is one
+thing: the runner is there. The build itself has not run on it yet.
 
 That archive is not coming from that tag, and a re-run cannot bring it: a re-run uses
 the workflow as it was committed at the tag, which still asks for `macos-14`, and that
@@ -366,6 +375,40 @@ as moving the pin: `moon update` leaves `moon.mod` where it is, and the
 upgrade is `moon add --upgrade <package>@<version>` — a change to the tree,
 which goes through the gates like any other.
 
+### What changed in 0.1.10
+
+Five changes, and **none of them breaks the published surface**:
+
+- **Nine of the ten pins moved.** The tree now sits on the versions the registry names:
+  rabbita 0.17.0 → 0.18.0, sqlite3 0.2.4 → 0.2.5, yaml 0.0.8 → 0.0.10,
+  moonback 0.8.10 → 0.9.0, pdflite 0.4.1 → 0.4.5, x 0.5.7 → 0.5.10,
+  moonbit_doubleML 0.164.64 → 0.164.71 and mcp 0.18.2 → 0.22.0. The ninth change
+  is a pin that is gone rather than newer: the separate `moonbitlang/async` pin is
+  dropped, because the tree moved onto the toolchain's own
+  `moonbitlang/core/async`. The tenth, pyroduct, stayed where it was, at 0.1.35.
+- **The 0.1.9 source still does not compile, and the reason is written down.** It
+  pins sqlite3 0.2.4, and that release constructs a read-only `StringScanner` as a
+  value, which the compiler rejects with `Error: [4036]`. The same failure appears
+  under the current moonc and under moonc 0.10.22, so the break belongs to the pin
+  and not to the age of the compiler. This release pins 0.2.5.
+- **The tree's own warnings are gone.** `moon check --target native` reports no
+  warnings and no errors; `moon check --target js` reports nineteen — eighteen of
+  them `alert_experimental` in the frontend test file, and one
+  `alert_xss_vulnerable` that the tree accepts and names, at
+  `frontend/views.mbt:169`.
+- **The macOS leg asks for a label GitHub still offers.** `macos-15` instead of the
+  retired `macos-14`, and a probe run (48926744393) shows that label scheduling an
+  arm64 runner on this account, where the retired one scheduled none.
+- **Two document gates learned to read the tree instead of its names.** They used to
+  find the MCP library by looking for its binding in the source, and the PowerShell
+  one used to lose a manifest that had a single import. Both now read the manifest,
+  and both find the same answer whichever name the binding carries.
+
+MAKED's own published API is unchanged. The renames the toolchain brought with it
+— `write_file` becoming `write_text`, and a response body encoded before it is
+written — are call sites of the core package, not names MAKED exports, so a
+consumer's import list does not move.
+
 ### What changed in 0.1.9
 
 Six changes, and **none of them breaks the published surface**:
@@ -433,11 +476,11 @@ version it resolved; `moon.pkg` names the **package** inside a module and takes
 spelling — it is an import the toolchain cannot find:
 
 ```
-Cannot find import 'riantr/MAKED/backend@0.1.9' in my/app
+Cannot find import 'riantr/MAKED/backend@0.1.10' in my/app
 ```
 
 For the same reason there is no `@latest`: the version is parsed as semver, so
-`latest`, `^0.1.9`, `>=0.1.9` and `v0.1.9` are all rejected. A bare
+`latest`, `^0.1.10`, `>=0.1.10` and `v0.1.10` are all rejected. A bare
 `moon add riantr/MAKED` resolves the newest release and pins the concrete
 version it found — that is the "latest" this toolchain has.
 
@@ -1287,7 +1330,7 @@ views, once from the stylesheet — and prints the classes that have no rule by
 name. An id is not a class, and neither is the label that points at one, so the
 form fields are not demanded to carry rules they do not need.
 
-**Current release**: v0.1.9 · **Repository**: <https://github.com/riantr/MAKED>
+**Current release**: v0.1.10 · **Repository**: <https://github.com/riantr/MAKED>
 
 ### Test and gate counts
 
@@ -1348,9 +1391,9 @@ proves is a gate whose silence reads as a pass. These are the gaps:
   machines.
 - **No macOS archive.** The `macos-14` label the workflow asked for had been retired by
   GitHub, so that leg never started and the release page carries two archives of three.
-  The workflow now asks for `macos-15`; that label has not yet been shown to schedule an
-  arm64 runner on this account, and no release cut from this tree has been published
-  either way.
+  The workflow now asks for `macos-15`, and a probe run (48926744393) has shown that
+  label scheduling an arm64 runner on this account. The build has not run on that runner
+  yet, so no archive built by this tree has been shown to exist.
 - **The third-party analysers are not gates.** `riantr/LunaFlow` and
   `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
   LunaFlow's 68 findings were checked against the source one by one, and none of them
