@@ -1263,6 +1263,13 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     if left_error != "" || right_error != "" {
       let body : Json = {
         "error": "duel_side_unreadable",
+        // The sentence the reader reads, in the reader's language: which side
+        // could not be read. The per-side fields below carry the detail.
+        "reason": duel_side_unreadable_reason(
+          left_error != "",
+          right_error != "",
+          lang,
+        ),
         "left_error": left_error,
         "left_reason": left_reason,
         "right_error": right_error,

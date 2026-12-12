@@ -2108,6 +2108,8 @@ The round read this site's code and judged it.
       ((Field $unreadableBody "error") -eq "duel_side_unreadable")
     Assert-True "and it says which side could not be read" `
       ((Field $unreadableBody "left_error") -eq "corpus_unreadable")
+    Assert-True "and the reason says which side could not be read" `
+      ((Field $unreadableBody "reason") -like "*left*")
   }
 
   # The Society layer: the collective, read over real HTTP.

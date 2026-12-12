@@ -18,8 +18,8 @@ silently skipped.
 
 One ring: **34 positions × 8 slots × 272 rules**. One subject per domain, one group
 across the domains (20 states), one society for the collective (13 positions × 8 phases
-× 28 transitions). And **234 mutations** across the three suites, every one of which has
-to be accounted for — 233 killed by the tests, one deliberately equivalent.
+× 28 transitions). And **235 mutations** across the three suites, every one of which has
+to be accounted for — 234 killed by the tests, one deliberately equivalent.
 
 Three layers sit on that ring:
 
@@ -865,7 +865,7 @@ MAKED_moonbit/
 │   ├── session.mbt                   # explorations, timelines, exports
 │   ├── database.mbt                  # SQLite
 │   ├── *_test.mbt                    # 469 tests
-│   └── *_wbtest.mbt                  # 31 tests
+│   └── *_wbtest.mbt                  # 33 tests
 ├── frontend/                         # the single-page app (js)
 │   ├── app.mbt                       # the TEA loop and the messages
 │   ├── i18n.mbt                      # the words the client owns
@@ -895,11 +895,11 @@ MAKED_moonbit/
 │   └── notes/                        # the corpus the local example names
 │       └── failed-launch.md
 ├── tools/
-│   ├── integration-test.ps1          # 510 checks against a running server
-│   ├── mutate-backend.ps1            # 153 mutations of the backend
+│   ├── integration-test.ps1          # 511 checks against a running server
+│   ├── mutate-backend.ps1            # 154 mutations of the backend
 │   ├── mutate-frontend.ps1           # 65 mutations of the frontend
 │   ├── mutate-loop.ps1               # 16 mutations of the loop
-│   ├── check-mutation-anchors.ps1    # 234 anchors, and whether any is dead
+│   ├── check-mutation-anchors.ps1    # 235 anchors, and whether any is dead
 │   ├── check-readme.ps1              # the claims this document states, against the tree
 │   ├── check-readme.sh               # the same gate, in bash
 │   ├── check-docs.ps1                # the other documents' claims, against the tree
@@ -1376,7 +1376,7 @@ sentence nobody checks:
 | `tools/check-readme.sh` and `tools/check-readme.ps1` | a number, a listing or a path this file states and the tree does not have | the CI, on every push |
 | `tools/check-docs.sh` and `tools/check-docs.ps1` | the same, for the architecture documents, their graphs and their evidence tables | the CI, on every push |
 | `tools/check-mutation-anchors.ps1` | an anchor that names a line the code has left behind — a guard that cannot fail, and a survivor that means nothing | by hand |
-| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for | by hand — they rewrite the source and re-run the suites 234 times |
+| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for | by hand — they rewrite the source and re-run the suites 235 times |
 | `tools/integration-test.ps1` | a claim about the running server, checked against a server that is really running | the CI, on every push |
 | `tools/dep-check.sh` | a pin that has moved under the version that names it — a warning on a push, a failure on a release | the CI, on every push |
 
@@ -1400,18 +1400,18 @@ form fields are not demanded to carry rules they do not need.
 
 | What | How many | How it is checked |
 |---|---|---|
-| Backend tests | 500 | `moon test --target native backend` |
+| Backend tests | 502 | `moon test --target native backend` |
 | Frontend tests | 185 | `moon test --target js frontend` |
-| Integration checks | 510 | `tools/integration-test.ps1` — against a server that is really running |
-| Backend mutations | 153 | `tools/mutate-backend.ps1` |
+| Integration checks | 511 | `tools/integration-test.ps1` — against a server that is really running |
+| Backend mutations | 154 | `tools/mutate-backend.ps1` |
 | Frontend mutations | 65 | `tools/mutate-frontend.ps1` |
 | Loop mutations | 16 | `tools/mutate-loop.ps1` |
-| Mutation anchors | 234 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
+| Mutation anchors | 235 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
 | CI gates | 18 | `ci.sh` |
 
 The eighteen are the gates in `ci.sh`, and the CI workflow runs nine of them. The
 three mutation batteries are not among the eighteen: they rewrite the source and
-re-run the suites 234 times, which is an hour of work, and they are run by hand.
+re-run the suites 235 times, which is an hour of work, and they are run by hand.
 
 ## Verification
 
@@ -1431,8 +1431,8 @@ On top of the two suites, a run has these:
 
 | What | How | What it establishes |
 |---|---|---|
-| The integration suite | `tools/integration-test.ps1` — 510 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
-| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 234 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
+| The integration suite | `tools/integration-test.ps1` — 511 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
+| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 235 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
 | The document gates | `tools/check-readme.sh` and `tools/check-readme.ps1`, `tools/check-docs.sh` and `tools/check-docs.ps1` | the claims in this file and in the architecture documents are the tree's |
 | The anchor gate | `tools/check-mutation-anchors.ps1` | every mutation points at a line the code still has, so a survivor means something |
 | The dependency check | `tools/dep-check.sh --strict` | the pins in `moon.mod` are the registry's newest |

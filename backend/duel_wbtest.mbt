@@ -286,3 +286,39 @@ test "a one-sided disagreement carries nothing on the other side" {
     _ => fail("the right side of a one-sided disagreement is empty")
   }
 }
+
+///|
+/// A duel with a side that could not be read is refused, and the reason says
+/// WHICH side: a reader with nothing to act on cannot act.
+test "the duel says which side could not be read" {
+  assert_eq(
+    duel_side_unreadable_reason(true, false, Lang::english()),
+    "the left side of the duel could not be read",
+  )
+  assert_eq(
+    duel_side_unreadable_reason(false, true, Lang::english()),
+    "the right side of the duel could not be read",
+  )
+  assert_eq(
+    duel_side_unreadable_reason(true, true, Lang::english()),
+    "neither side of the duel could be read",
+  )
+}
+
+///|
+/// The reason is written in the reader's language, like every other sentence
+/// the product answers with.
+test "and it says it in the reader's language" {
+  assert_eq(
+    duel_side_unreadable_reason(true, false, Lang::chinese()),
+    "对决的左侧读不出来。",
+  )
+  assert_eq(
+    duel_side_unreadable_reason(false, true, Lang::chinese()),
+    "对决的右侧读不出来。",
+  )
+  assert_eq(
+    duel_side_unreadable_reason(true, true, Lang::chinese()),
+    "对决的两侧都读不出来。",
+  )
+}

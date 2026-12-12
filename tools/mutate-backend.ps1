@@ -1119,6 +1119,16 @@ $mutations = @(
     old  = '        kind: OnlyLeft,'
     new  = '        kind: Different,'
   },
+  # The refusal's reason is a sentence a reader reads, so it is written in the
+  # reader's language. The anchor is ASCII on purpose: this script is read by
+  # a PowerShell that reads a file without a byte-order mark as ANSI, and a
+  # Chinese anchor would arrive mangled and never match.
+  @{
+    name = 'the duel answers a Chinese reader in English'
+    file = 'backend/duel.mbt'
+    old  = '    Chinese => chinese'
+    new  = '    Chinese => english'
+  },
   # The discovery document. An agent that reads it has nothing else to go
   # on, so every part of it that can go missing has to be caught.
   @{

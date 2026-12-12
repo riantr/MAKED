@@ -376,6 +376,44 @@ pub fn duel(
 }
 
 ///|
+/// The reason a duel did not happen: a side that could not be read.
+///
+/// A duel with a side that cannot be read is not a duel that found nothing,
+/// and the two look identical if neither is said. The sentence names WHICH
+/// side failed, because "a side of the duel could not be read" leaves the
+/// reader with nothing to act on, and "the left one" leaves them with a place
+/// to look.
+///
+/// The detail stays on the machine side: the answer's left_error and
+/// right_error say which side failed and left_reason and right_reason say
+/// what that side said. This is the sentence the reader reads, and it is
+/// written in the reader's language.
+pub fn duel_side_unreadable_reason(
+  left_failed : Bool,
+  right_failed : Bool,
+  lang : Lang,
+) -> String {
+  let english = if left_failed && right_failed {
+    "neither side of the duel could be read"
+  } else if left_failed {
+    "the left side of the duel could not be read"
+  } else {
+    "the right side of the duel could not be read"
+  }
+  let chinese = if left_failed && right_failed {
+    "对决的两侧都读不出来。"
+  } else if left_failed {
+    "对决的左侧读不出来。"
+  } else {
+    "对决的右侧读不出来。"
+  }
+  match lang {
+    English => english
+    Chinese => chinese
+  }
+}
+
+///|
 /// A finding, as the answer carries it.
 pub fn DuelFinding::to_json(self : DuelFinding) -> Json {
   {
