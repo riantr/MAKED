@@ -388,24 +388,34 @@ pub fn duel(
 /// right_error say which side failed and left_reason and right_reason say
 /// what that side said. This is the sentence the reader reads, and it is
 /// written in the reader's language.
+///
+/// The sides are named by what the reader of the corpus got, not by two
+/// booleans that could both be false: the caller passes the two errors and
+/// this reads them. That way every sentence here is true of the case it is
+/// asked about -- including the case where neither side failed, which the
+/// route never reaches, and which therefore says what is true of it.
 pub fn duel_side_unreadable_reason(
-  left_failed : Bool,
-  right_failed : Bool,
+  left_error : String,
+  right_error : String,
   lang : Lang,
 ) -> String {
-  let english = if left_failed && right_failed {
+  let english = if left_error != "" && right_error != "" {
     "neither side of the duel could be read"
-  } else if left_failed {
+  } else if left_error != "" {
     "the left side of the duel could not be read"
-  } else {
+  } else if right_error != "" {
     "the right side of the duel could not be read"
-  }
-  let chinese = if left_failed && right_failed {
-    "对决的两侧都读不出来。"
-  } else if left_failed {
-    "对决的左侧读不出来。"
   } else {
+    "no side of the duel could be read"
+  }
+  let chinese = if left_error != "" && right_error != "" {
+    "对决的两侧都读不出来。"
+  } else if left_error != "" {
+    "对决的左侧读不出来。"
+  } else if right_error != "" {
     "对决的右侧读不出来。"
+  } else {
+    "对决的两侧都读得出来。"
   }
   match lang {
     English => english

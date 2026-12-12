@@ -2110,6 +2110,20 @@ The round read this site's code and judged it.
       ((Field $unreadableBody "left_error") -eq "corpus_unreadable")
     Assert-True "and the reason says which side could not be read" `
       ((Field $unreadableBody "reason") -like "*left*")
+    # The reason is a sentence a reader reads, so it is written in the
+    # reader's language. Asking in Chinese has to get Chinese back over the
+    # wire, not an English sentence that happens to be correct.
+    #
+    # The expected words are written as code points rather than as characters.
+    # This file is read by Windows PowerShell as ANSI, and a non-ASCII literal
+    # in it comes out mangled -- which would make the assertion compare
+    # mojibake with mojibake and pass.
+    $zhLeft = [string]([char]0x5DE6) + [char]0x4FA7
+    $chinese = Invoke-Api -Method GET -Path "/api/duel?left=$missingPath&right=$rightPath&lang=zh"
+    Assert-Status "the same duel asked for in Chinese is refused" 400 $chinese
+    $chineseBody = $chinese.Body | ConvertFrom-Json
+    Assert-True "and the reason is in the reader's language" `
+      ((Field $chineseBody "reason") -like ("*" + $zhLeft + "*"))
   }
 
   # The Society layer: the collective, read over real HTTP.

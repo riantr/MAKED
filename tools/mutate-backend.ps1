@@ -1129,6 +1129,16 @@ $mutations = @(
     old  = '    Chinese => chinese'
     new  = '    Chinese => english'
   },
+  # A sentence that names the side that was READ FINE is a false statement:
+  # the reader is told the left side could not be read when it was the right
+  # one, and a reason that names the wrong side sends the reader to the wrong
+  # folder. The anchor is ASCII on purpose -- see above.
+  @{
+    name = 'the duel names the left side when the right one is the one that failed'
+    file = 'backend/duel.mbt'
+    old  = '  } else if right_error != "" {'
+    new  = '  } else if left_error != "" {'
+  },
   # The discovery document. An agent that reads it has nothing else to go
   # on, so every part of it that can go missing has to be caught.
   @{

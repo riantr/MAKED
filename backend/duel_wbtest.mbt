@@ -292,15 +292,19 @@ test "a one-sided disagreement carries nothing on the other side" {
 /// WHICH side: a reader with nothing to act on cannot act.
 test "the duel says which side could not be read" {
   assert_eq(
-    duel_side_unreadable_reason(true, false, Lang::english()),
+    duel_side_unreadable_reason("no such folder", "", Lang::english()),
     "the left side of the duel could not be read",
   )
   assert_eq(
-    duel_side_unreadable_reason(false, true, Lang::english()),
+    duel_side_unreadable_reason("", "no such folder", Lang::english()),
     "the right side of the duel could not be read",
   )
   assert_eq(
-    duel_side_unreadable_reason(true, true, Lang::english()),
+    duel_side_unreadable_reason(
+      "no such folder",
+      "no such folder",
+      Lang::english(),
+    ),
     "neither side of the duel could be read",
   )
 }
@@ -310,15 +314,36 @@ test "the duel says which side could not be read" {
 /// the product answers with.
 test "and it says it in the reader's language" {
   assert_eq(
-    duel_side_unreadable_reason(true, false, Lang::chinese()),
+    duel_side_unreadable_reason("no such folder", "", Lang::chinese()),
     "对决的左侧读不出来。",
   )
   assert_eq(
-    duel_side_unreadable_reason(false, true, Lang::chinese()),
+    duel_side_unreadable_reason("", "no such folder", Lang::chinese()),
     "对决的右侧读不出来。",
   )
   assert_eq(
-    duel_side_unreadable_reason(true, true, Lang::chinese()),
+    duel_side_unreadable_reason(
+      "no such folder",
+      "no such folder",
+      Lang::chinese(),
+    ),
     "对决的两侧都读不出来。",
+  )
+}
+
+///|
+/// A sentence that names a side which was read fine is a false statement, so
+/// the case where neither side failed says what is true of it. The route
+/// never reaches it -- it refuses only when a side failed -- but a helper
+/// that says the wrong thing about a case it is given is a helper whose
+/// other sentences cannot be trusted either.
+test "and a duel with neither side failed says neither side failed" {
+  assert_eq(
+    duel_side_unreadable_reason("", "", Lang::english()),
+    "no side of the duel could be read",
+  )
+  assert_eq(
+    duel_side_unreadable_reason("", "", Lang::chinese()),
+    "对决的两侧都读得出来。",
   )
 }
