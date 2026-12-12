@@ -18,8 +18,8 @@ silently skipped.
 
 One ring: **34 positions × 8 slots × 272 rules**. One subject per domain, one group
 across the domains (20 states), one society for the collective (13 positions × 8 phases
-× 28 transitions). And **229 mutations** across the three suites, every one of which has
-to be accounted for — 228 killed by the tests, one deliberately equivalent.
+× 28 transitions). And **234 mutations** across the three suites, every one of which has
+to be accounted for — 233 killed by the tests, one deliberately equivalent.
 
 Three layers sit on that ring:
 
@@ -603,6 +603,7 @@ moon run --release --target native cmd/server
 | `GET` | `/api/research/corpus` | the corpus, and whether it can be written back |
 | `PUT` | `/api/research/corpus` | put a corpus of your own |
 | `GET` | `/api/research/causal` | the causal estimate, and what it rests on |
+| `GET` | `/api/duel` | two corpora joined: the sites the two sides report differently |
 | `GET` | `/api/society` | the collective: where it stands, what it can do |
 | `POST` | `/api/society/step` | take a move for the collective |
 
@@ -854,6 +855,7 @@ MAKED_moonbit/
 │   ├── research.mbt                  # what a document means
 │   ├── corpus.mbt                    # the corpus
 │   ├── corpus_sources.mbt            # where the documents come from: arxiv, a feed, a folder
+│   ├── duel.mbt                      # the duel: two readings, and where they disagree
 │   ├── datafile.mbt                  # a file that may be JSON or YAML
 │   ├── causal.mbt                    # the causal estimate
 │   ├── narration.mbt                 # the sentences
@@ -863,7 +865,7 @@ MAKED_moonbit/
 │   ├── session.mbt                   # explorations, timelines, exports
 │   ├── database.mbt                  # SQLite
 │   ├── *_test.mbt                    # 469 tests
-│   └── *_wbtest.mbt                  # 16 tests
+│   └── *_wbtest.mbt                  # 31 tests
 ├── frontend/                         # the single-page app (js)
 │   ├── app.mbt                       # the TEA loop and the messages
 │   ├── i18n.mbt                      # the words the client owns
@@ -893,11 +895,11 @@ MAKED_moonbit/
 │   └── notes/                        # the corpus the local example names
 │       └── failed-launch.md
 ├── tools/
-│   ├── integration-test.ps1          # 490 checks against a running server
-│   ├── mutate-backend.ps1            # 148 mutations of the backend
+│   ├── integration-test.ps1          # 510 checks against a running server
+│   ├── mutate-backend.ps1            # 153 mutations of the backend
 │   ├── mutate-frontend.ps1           # 65 mutations of the frontend
 │   ├── mutate-loop.ps1               # 16 mutations of the loop
-│   ├── check-mutation-anchors.ps1    # 229 anchors, and whether any is dead
+│   ├── check-mutation-anchors.ps1    # 234 anchors, and whether any is dead
 │   ├── check-readme.ps1              # the claims this document states, against the tree
 │   ├── check-readme.sh               # the same gate, in bash
 │   ├── check-docs.ps1                # the other documents' claims, against the tree
@@ -1234,6 +1236,53 @@ files: `.txt`, `.md`, `.markdown`, `.pdf` and `.json`. A `.json` file is read as
 Zotero export, and a `.pdf` is read as the text of its pages. MAKED reads them, and
 the documents it read are the ones it drives.
 
+### A duel of your own
+
+Two scanners' reports over the same trees are two corpora, and `GET /api/duel`
+joins them:
+
+```bash
+curl "http://127.0.0.1:8080/api/duel?left=./reports/lunaflow&right=./reports/lunashield"
+```
+
+The answer is the sites the two sides do not agree about, and the counts they
+came out of: how many findings each side reported, how many sites both of them
+reported, how many of those they agreed about, and how many were judged
+differently.
+
+**MAKED runs nothing.** It does not execute a scanner, does not call a model and
+does not reach outside the files it is given: the scanners run elsewhere, their
+reports are written down, and this reads the two sets and joins them. That is
+what keeps the answer reproducible — the same two folders give the same
+disagreement set on any machine, with no clock and no network.
+
+A report names the site it is about in a few lines at the head of the document,
+and those lines are what the join is made of:
+
+```
+TREE: moonbit_AddressSanitizer
+RULE: MB008
+PATH: native/bridge.mbt
+LINE: 22
+VERDICT: by design
+```
+
+The **site** is the key — the tree, the path and the line — and it is small on
+purpose: two scanners do not use the same rule ids, so a rule would join nothing.
+What two scanners can be said to have looked at in common is *where*. A document
+that names no site is a measurement, a statement about the round rather than about
+a line of code, and the duel has nothing to say about it.
+
+There are three kinds of disagreement, and they are kept apart because they are
+owed different answers: a site **only one side reported** is a site the other
+side did not see, and a site both reported and judged **differently** is a site
+the two sides read in opposite ways.
+
+A duel with one side missing is refused with a reason, and a side that names a
+folder that is not there is refused as a side that could not be read: a duel that
+did not happen is not a duel that found nothing, and the two look identical if
+neither is said.
+
 ### A vocabulary of your own
 
 `research/society.yaml` names the collective's 13 positions, 8 phases and 18 triggers in
@@ -1327,7 +1376,7 @@ sentence nobody checks:
 | `tools/check-readme.sh` and `tools/check-readme.ps1` | a number, a listing or a path this file states and the tree does not have | the CI, on every push |
 | `tools/check-docs.sh` and `tools/check-docs.ps1` | the same, for the architecture documents, their graphs and their evidence tables | the CI, on every push |
 | `tools/check-mutation-anchors.ps1` | an anchor that names a line the code has left behind — a guard that cannot fail, and a survivor that means nothing | by hand |
-| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for | by hand — they rewrite the source and re-run the suites 229 times |
+| `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` | a behaviour the tests do not pin: every mutation has to be killed, and one that survives has to be accounted for | by hand — they rewrite the source and re-run the suites 234 times |
 | `tools/integration-test.ps1` | a claim about the running server, checked against a server that is really running | the CI, on every push |
 | `tools/dep-check.sh` | a pin that has moved under the version that names it — a warning on a push, a failure on a release | the CI, on every push |
 
@@ -1351,18 +1400,18 @@ form fields are not demanded to carry rules they do not need.
 
 | What | How many | How it is checked |
 |---|---|---|
-| Backend tests | 485 | `moon test --target native backend` |
+| Backend tests | 500 | `moon test --target native backend` |
 | Frontend tests | 185 | `moon test --target js frontend` |
-| Integration checks | 490 | `tools/integration-test.ps1` — against a server that is really running |
-| Backend mutations | 148 | `tools/mutate-backend.ps1` |
+| Integration checks | 510 | `tools/integration-test.ps1` — against a server that is really running |
+| Backend mutations | 153 | `tools/mutate-backend.ps1` |
 | Frontend mutations | 65 | `tools/mutate-frontend.ps1` |
 | Loop mutations | 16 | `tools/mutate-loop.ps1` |
-| Mutation anchors | 229 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
+| Mutation anchors | 234 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
 | CI gates | 18 | `ci.sh` |
 
 The eighteen are the gates in `ci.sh`, and the CI workflow runs nine of them. The
 three mutation batteries are not among the eighteen: they rewrite the source and
-re-run the suites 229 times, which is an hour of work, and they are run by hand.
+re-run the suites 234 times, which is an hour of work, and they are run by hand.
 
 ## Verification
 
@@ -1382,8 +1431,8 @@ On top of the two suites, a run has these:
 
 | What | How | What it establishes |
 |---|---|---|
-| The integration suite | `tools/integration-test.ps1` — 490 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
-| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 229 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
+| The integration suite | `tools/integration-test.ps1` — 510 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
+| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 234 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
 | The document gates | `tools/check-readme.sh` and `tools/check-readme.ps1`, `tools/check-docs.sh` and `tools/check-docs.ps1` | the claims in this file and in the architecture documents are the tree's |
 | The anchor gate | `tools/check-mutation-anchors.ps1` | every mutation points at a line the code still has, so a survivor means something |
 | The dependency check | `tools/dep-check.sh --strict` | the pins in `moon.mod` are the registry's newest |

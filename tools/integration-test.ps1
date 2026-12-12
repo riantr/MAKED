@@ -1980,6 +1980,136 @@ try {
     }
   }
 
+  # The duel: two readings of the same corpus, over real HTTP.
+  #
+  # The duel does NOT run anything: both sides are folders of reports that
+  # already exist, and the endpoint joins them. What is checked here is that
+  # the join survives the wire -- that a site only one side reported comes
+  # back as such, that a site both reported and judged differently comes back
+  # as a disagreement, and that a duel with one side missing is refused with
+  # a reason rather than answered as an empty result.
+  #
+  # The two sides are written as reports are written: the site's own facts at
+  # the head of the document, the reading after them.
+  function Test-Duel {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $leftDir = Join-Path $tempDir "maked_integration_duel_left"
+    $rightDir = Join-Path $tempDir "maked_integration_duel_right"
+    New-Item -ItemType Directory -Path $leftDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $rightDir -Force | Out-Null
+
+    # A report, written the way a scanner's report is written.
+    $report = @"
+# {0} {1} {2}:{3}
+
+TREE: {0}
+RULE: {1}
+PATH: {2}
+LINE: {3}
+COLUMN: 8
+CONFIDENCE: high
+CLASS: other
+VERDICT: {4}
+SLOT: hold
+
+The round read this site's code and judged it.
+"@
+
+    # A site both sides report, and judge differently.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $leftDir "shared.md"),
+      ($report -f "tree1", "R1", "a.mbt", "3", "true positive"),
+      $utf8)
+    [System.IO.File]::WriteAllText(
+      (Join-Path $rightDir "shared.md"),
+      ($report -f "tree1", "R9", "a.mbt", "3", "false positive"),
+      $utf8)
+    # A site both sides report, and agree about.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $leftDir "agreed.md"),
+      ($report -f "tree1", "R1", "b.mbt", "5", "true positive"),
+      $utf8)
+    [System.IO.File]::WriteAllText(
+      (Join-Path $rightDir "agreed.md"),
+      ($report -f "tree1", "R2", "b.mbt", "5", "true positive"),
+      $utf8)
+    # A site only the left side reported.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $leftDir "onlyleft.md"),
+      ($report -f "tree1", "R1", "c.mbt", "7", "true positive"),
+      $utf8)
+    # A site only the right side reported.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $rightDir "onlyright.md"),
+      ($report -f "tree2", "R1", "d.mbt", "9", "true positive"),
+      $utf8)
+    # A measurement: about the round, not about a line of code. It must not
+    # become a site of the duel.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $leftDir "measurement.md"),
+      "# The sweep over the corpus`n`nCLASS: measurement`nSLOT: occasion`n`n159 findings over 70 trees.`n",
+      $utf8)
+
+    $leftPath = [System.Uri]::EscapeDataString(($leftDir -replace '\\', '/'))
+    $rightPath = [System.Uri]::EscapeDataString(($rightDir -replace '\\', '/'))
+
+    $response = Invoke-Api -Method GET -Path "/api/duel?left=$leftPath&right=$rightPath"
+    Assert-Status "the duel endpoint answers" 200 $response
+    $body = $response.Body | ConvertFrom-Json
+    $result = Field $body "result"
+    Assert-True "and it answers with a result" ($null -ne $result)
+    # The left side reported three findings and the measurement is not one of
+    # them: a document about the round is not a site.
+    Assert-True "and the left side's findings are counted" `
+      ((Field $result "left_findings") -eq 3)
+    Assert-True "and the right side's findings are counted" `
+      ((Field $result "right_findings") -eq 3)
+    Assert-True "and the two sides had two sites in common" `
+      ((Field $result "shared_sites") -eq 2)
+    Assert-True "and they agreed about one of them" `
+      ((Field $result "agreements") -eq 1)
+    Assert-True "and one site was judged differently" `
+      ((Field $result "different") -eq 1)
+    Assert-True "and one site was only the left side's" `
+      ((Field $result "only_left") -eq 1)
+    Assert-True "and one site was only the right side's" `
+      ((Field $result "only_right") -eq 1)
+
+    $disagreements = @(Field $result "disagreements")
+    Assert-True "and the disagreements are listed" ($disagreements.Count -eq 3)
+    $kinds = @($disagreements | ForEach-Object { Field $_ "kind" })
+    Assert-True "and each one says what kind of disagreement it is" `
+      (($kinds -contains "different") -and ($kinds -contains "only_left") -and ($kinds -contains "only_right"))
+    $different = @($disagreements | Where-Object { (Field $_ "kind") -eq "different" })[0]
+    Assert-True "and a disagreement names the site it is about" `
+      (((Field $different "tree") -eq "tree1") -and ((Field $different "path") -eq "a.mbt"))
+    Assert-True "and carries what each side said" `
+      ((Field (Field $different "left") "verdict") -eq "true positive")
+    Assert-True "and the other side's verdict is the other one" `
+      ((Field (Field $different "right") "verdict") -eq "false positive")
+
+    # A duel with one side missing is a duel that did not happen, and it is
+    # refused with a reason -- not answered as a result with nothing in it.
+    $oneSided = Invoke-Api -Method GET -Path "/api/duel?left=$leftPath"
+    Assert-Status "a duel with one side is refused" 400 $oneSided
+    $oneBody = $oneSided.Body | ConvertFrom-Json
+    Assert-True "and the refusal is named" `
+      ((Field $oneBody "error") -eq "duel_needs_two_sides")
+    Assert-True "and the reason says what a duel needs" `
+      ((Field $oneBody "reason") -like "*left=*right=*")
+
+    # A side that names a folder that is not there is a side that could not be
+    # read, and that is not the same fact as a side that reported nothing.
+    $missingPath = [System.Uri]::EscapeDataString((($tempDir -replace '\\', '/') + "/maked_integration_duel_missing"))
+    $unreadable = Invoke-Api -Method GET -Path "/api/duel?left=$missingPath&right=$rightPath"
+    Assert-Status "a duel with a side that is not there is refused" 400 $unreadable
+    $unreadableBody = $unreadable.Body | ConvertFrom-Json
+    Assert-True "and the failure is named" `
+      ((Field $unreadableBody "error") -eq "duel_side_unreadable")
+    Assert-True "and it says which side could not be read" `
+      ((Field $unreadableBody "left_error") -eq "corpus_unreadable")
+  }
+
   # The Society layer: the collective, read over real HTTP.
   #
   # The machine is pyroduct's and the words are the vocabulary file's, and
@@ -2594,6 +2724,10 @@ try {
   Write-Host ""
   Write-Host "-- what the causal estimate rests on"
   Test-ResearchCausal ($Port + 5)
+
+  Write-Host ""
+  Write-Host "-- the duel"
+  Test-Duel
 
   Write-Host ""
   Write-Host "-- the collective"

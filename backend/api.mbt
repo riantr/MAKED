@@ -1207,6 +1207,81 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     Response::json(body)
   })
 
+  // The duel: two readings of the same corpus, and where they disagree.
+  //
+  // GET /api/duel?left=<folder>&right=<folder>  → the sites the two sides
+  //   report differently, and the counts the disagreements came out of.
+  //
+  // Both sides are folders of report documents, and NEITHER SIDE IS RUN HERE:
+  // the scanners ran elsewhere, their reports are written down, and this
+  // reads the two sets and joins them. That is what keeps the answer
+  // reproducible -- the same two folders give the same answer on any
+  // machine, with no clock and no network.
+  //
+  // A side that cannot be read is said out loud, with the reason. A duel
+  // with one side missing is not a duel that found nothing: it is a duel
+  // that did not happen, and the two look identical if neither is said.
+  app.get("/api/duel", req => {
+    let lang = lang_of(req)
+    let left_path = req.query("left")
+    let right_path = req.query("right")
+    let max_results = match req.query("max_results") {
+      Some(raw) => @string.parse_int(raw) catch { _ => 5000 }
+      None => 5000
+    }
+    let left = match left_path {
+      Some(path) if path != "" => Some(path)
+      _ => None
+    }
+    let right = match right_path {
+      Some(path) if path != "" => Some(path)
+      _ => None
+    }
+    if left is None || right is None {
+      let body : Json = {
+        "error": "duel_needs_two_sides",
+        "reason": match lang {
+          English =>
+            "a duel is a join over two corpora: name both, as ?left=<folder>&right=<folder>"
+          Chinese =>
+            "一次对决是两份语料的连接：两份都要写上，?left=<文件夹>&right=<文件夹>。"
+        },
+      }
+      return Response::json(body, status=400)
+    }
+    let no_documents : Array[Document] = []
+    let (left_documents, left_error, left_reason) = match
+      read_local_documents(left.unwrap(), max_results) {
+      Ok(read) => (read.documents, "", "")
+      Err(reason) => (no_documents, "corpus_unreadable", reason)
+    }
+    let (right_documents, right_error, right_reason) = match
+      read_local_documents(right.unwrap(), max_results) {
+      Ok(read) => (read.documents, "", "")
+      Err(reason) => (no_documents, "corpus_unreadable", reason)
+    }
+    if left_error != "" || right_error != "" {
+      let body : Json = {
+        "error": "duel_side_unreadable",
+        "left_error": left_error,
+        "left_reason": left_reason,
+        "right_error": right_error,
+        "right_reason": right_reason,
+      }
+      return Response::json(body, status=400)
+    }
+    let result = duel(
+      duel_findings_of(left_documents),
+      duel_findings_of(right_documents),
+    )
+    let body : Json = {
+      "left": left.unwrap(),
+      "right": right.unwrap(),
+      "result": result.to_json(),
+    }
+    Response::json(body)
+  })
+
   // The Society layer: pyroduct's collective machine, the words for it, and
   // where the collective is standing.
   //

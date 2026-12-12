@@ -1085,6 +1085,40 @@ $mutations = @(
     old  = 'pub const MAKED_VERSION : String = "0.1.10"'
     new  = 'pub const MAKED_VERSION : String = "0.1.9"'
   },
+  # The duel. The join is over two readings of the same corpus, and the three
+  # ways it can be wrong are the ones the tests above have to catch: a site
+  # that is joined on the wrong key, a disagreement that is not one, and a
+  # measurement that is read as a finding.
+  @{
+    name = 'the duel joins on the tree alone and not on the site'
+    file = 'backend/duel.mbt'
+    old  = '  let by_path = compare_paths(a.path, b.path)'
+    new  = '  let by_path = 0'
+  },
+  @{
+    name = 'the duel calls a shared site an agreement whatever the verdicts say'
+    file = 'backend/duel.mbt'
+    old  = '      if l[i].verdict == r[j].verdict {'
+    new  = '      if true {'
+  },
+  @{
+    name = 'the duel reads a measurement as a finding'
+    file = 'backend/duel.mbt'
+    old  = '  let tree = match duel_field(text, "TREE") {'
+    new  = '  let tree = match duel_field(text, "CLASS") {'
+  },
+  @{
+    name = 'the duel reads a field from anywhere in the document'
+    file = 'backend/duel.mbt'
+    old  = '    if seen >= DUEL_FRONTMATTER_LINES {'
+    new  = '    if false {'
+  },
+  @{
+    name = 'the duel loses the sites only one side reported'
+    file = 'backend/duel.mbt'
+    old  = '        kind: OnlyLeft,'
+    new  = '        kind: Different,'
+  },
   # The discovery document. An agent that reads it has nothing else to go
   # on, so every part of it that can go missing has to be caught.
   @{
