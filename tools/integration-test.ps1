@@ -2126,6 +2126,183 @@ The round read this site's code and judged it.
       ((Field $chineseBody "reason") -like ("*" + $zhLeft + "*"))
   }
 
+  # The classifier: what one analyser's policy says about a round's findings.
+  #
+  # The classifier does NOT run anything: the findings are written down and the
+  # policy is a file. What is checked here is that the answer survives the
+  # wire -- that a finding the policy covers comes back with the policy's
+  # verdict, that a finding it does not cover comes back as uncovered rather
+  # than judged, and that the counts add up to the findings that were read.
+  function Test-Classify {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $findingsDir = Join-Path $tempDir "maked_integration_classify_findings"
+    New-Item -ItemType Directory -Path $findingsDir -Force | Out-Null
+    $policyFile = Join-Path $tempDir "maked_integration_classify_policy.json"
+
+    $report = @"
+# {0} {1} {2}:{3}
+
+TREE: {0}
+RULE: {1}
+PATH: {2}
+LINE: {3}
+COLUMN: 8
+CONFIDENCE: high
+CLASS: other
+VERDICT: {4}
+SLOT: hold
+
+The round read this site's code and judged it.
+"@
+
+    # Two findings the policy covers, and one it does not: the third is the
+    # same rule in a directory the policy says nothing about.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "safe.md"),
+      ($report -f "scanner1", "R1", "benchmarks/safe/safe-01.js", "3", "false positive"),
+      $utf8)
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "unsafe.md"),
+      ($report -f "scanner1", "R1", "benchmarks/safe/safe-02.js", "9", "false positive"),
+      $utf8)
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "product.md"),
+      ($report -f "scanner1", "R1", "src/app.js", "4", "true positive"),
+      $utf8)
+    # A finding from ANOTHER analyser, with the same rule and the same
+    # directory: the policy is about scanner1, so it says nothing about
+    # this one. It comes back uncovered, not judged.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "other-analyser.md"),
+      ($report -f "scanner2", "R1", "benchmarks/safe/safe-03.js", "7", "false positive"),
+      $utf8)
+
+    # The policy says which of its own words is the false-positive one, and
+    # the count is made by that word: a policy that named none would count
+    # no false positives at all.
+    $policy = @"
+{
+  "format": "maked.analyser.v1",
+  "analyser": "scanner1",
+  "version": "1.0.0",
+  "false_positive_verdict": "false positive",
+  "rules": [
+    { "rule": "R1", "directory": "benchmarks/safe", "verdict": "false positive" }
+  ]
+}
+"@
+    [System.IO.File]::WriteAllText($policyFile, $policy, $utf8)
+
+    $findingsPath = [System.Uri]::EscapeDataString(($findingsDir -replace '\\', '/'))
+    $policyPath = [System.Uri]::EscapeDataString(($policyFile -replace '\\', '/'))
+    $response = Invoke-Api -Method GET -Path "/api/classify?policy=$policyPath&corpus=$findingsPath"
+    Assert-Status "the classifier answers" 200 $response
+    $body = $response.Body | ConvertFrom-Json
+    $result = Field $body "result"
+
+    # The policy that was used is named back, with its version: a reader who
+    # cannot see which policy answered cannot compare two answers.
+    $usedPolicy = Field $body "policy"
+    Assert-Field "and it names the policy it used" $usedPolicy "version" "1.0.0"
+
+    # Two findings were covered and two were not: one because the policy
+    # says nothing about its directory, and one because the policy is about
+    # another analyser.
+    Assert-Field "and it says how many findings it covered" $result "classified" 2
+    Assert-Field "and how many it did not" $result "uncovered" 2
+    # Both covered findings are false positives, and they are listed.
+    Assert-Field "and how many of them are false positives" $result "false_positives" 2
+    $listed = @(Field $result "false_positive_findings")
+    Assert-True "and the false positives are listed" ($listed.Count -eq 2)
+
+    # The word the false positives were counted BY is carried, so a reader
+    # can ask what was counted rather than guess.
+    Assert-Field "and it says which word it counted by" $result "false_positive_verdict" "false positive"
+
+    # The uncovered finding carries no verdict: a policy that says nothing
+    # about a finding does not judge it.
+    $findings = @(Field $result "findings")
+    Assert-True "and every finding is carried" ($findings.Count -eq 4)
+    $uncovered = @($findings | Where-Object { $_.path -eq "src/app.js" })
+    Assert-True "and the finding the policy does not cover is among them" ($uncovered.Count -eq 1)
+    Assert-True "and it carries no verdict" ($uncovered[0].verdict -eq "")
+    Assert-True "and it says that it is not covered" (-not $uncovered[0].covered)
+    # The finding from another analyser is uncovered too, even though the
+    # rule and the directory are the ones the policy names.
+    $otherTree = @($findings | Where-Object { $_.tree -eq "scanner2" })
+    Assert-True "and the finding from another analyser is among them" ($otherTree.Count -eq 1)
+    Assert-True "and it carries no verdict either" ($otherTree[0].verdict -eq "")
+    Assert-True "and it says that it is not covered" (-not $otherTree[0].covered)
+
+    # A classification with no policy is refused with a reason: a refusal
+    # that carries no reason is a shrug.
+    $noPolicy = Invoke-Api -Method GET -Path "/api/classify?corpus=$findingsPath"
+    Assert-Status "a classification with no policy is refused" 400 $noPolicy
+    $noPolicyBody = $noPolicy.Body | ConvertFrom-Json
+    Assert-True "and the refusal is named" `
+      ((Field $noPolicyBody "error") -eq "classify_needs_a_policy")
+    Assert-True "and it says what a classification needs" `
+      ((Field $noPolicyBody "reason") -like "*policy=*")
+
+    # A policy that names no false-positive word counts no false positives,
+    # even when its rules say "false positive": the count is made by the
+    # word the policy names, and a rate of zero that came from not knowing
+    # what to count is not a rate of zero.
+    $noWordPolicyFile = Join-Path $tempDir "maked_integration_classify_noword.json"
+    [System.IO.File]::WriteAllText(
+      $noWordPolicyFile,
+      ('{ "format": "maked.analyser.v1", "analyser": "scanner1", "version": "1.0.0", "rules": [ { "rule": "R1", "directory": "benchmarks/safe", "verdict": "false positive" } ] }'),
+      $utf8)
+    $noWordPath = [System.Uri]::EscapeDataString(($noWordPolicyFile -replace '\\', '/'))
+    $noWord = Invoke-Api -Method GET -Path "/api/classify?policy=$noWordPath&corpus=$findingsPath"
+    Assert-Status "a policy that names no false-positive word still classifies" 200 $noWord
+    $noWordResult = Field ($noWord.Body | ConvertFrom-Json) "result"
+    Assert-Field "and it still says how many findings it covered" $noWordResult "classified" 2
+    Assert-Field "but it counts no false positives" $noWordResult "false_positives" 0
+    Assert-Field "and it says which word it counted by" $noWordResult "false_positive_verdict" ""
+
+    # A policy that is not there is a policy that could not be read, which is
+    # not the same fact as a policy that covers nothing.
+    $missingPolicy = [System.Uri]::EscapeDataString((($tempDir -replace '\\', '/') + "/maked_integration_classify_missing.json"))
+    $unreadable = Invoke-Api -Method GET -Path "/api/classify?policy=$missingPolicy&corpus=$findingsPath"
+    Assert-Status "a classification with a policy that is not there is refused" 400 $unreadable
+    $unreadableBody = $unreadable.Body | ConvertFrom-Json
+    Assert-True "and the failure is named" `
+      ((Field $unreadableBody "error") -eq "classify_policy_unreadable")
+
+    # A policy that is not a policy this version understands is refused with
+    # the reason IT gave, not with a shrug: the reader of a policy file is
+    # the person who edits it, and that person has to be told what is wrong.
+    $badPolicyFile = Join-Path $tempDir "maked_integration_classify_badpolicy.json"
+    [System.IO.File]::WriteAllText(
+      $badPolicyFile,
+      ('{ "format": "maked.analyser.v9" }'),
+      $utf8)
+    $badPolicyPath = [System.Uri]::EscapeDataString(($badPolicyFile -replace '\\', '/'))
+    $badPolicy = Invoke-Api -Method GET -Path "/api/classify?policy=$badPolicyPath&corpus=$findingsPath"
+    Assert-Status "a policy this version does not understand is refused" 400 $badPolicy
+    $badPolicyBody = $badPolicy.Body | ConvertFrom-Json
+    Assert-True "and the failure is named" `
+      ((Field $badPolicyBody "error") -eq "classify_policy_unreadable")
+    Assert-True "and the reason says what is wrong with it" `
+      ((Field $badPolicyBody "reason") -like "*format*")
+
+    # The reason is a sentence the reader of a policy file reads, so it is
+    # written in the language that was asked for. Asking in Chinese has to
+    # get Chinese back over the wire.
+    #
+    # The expected word is written as a code point rather than as a
+    # character. This file is read by Windows PowerShell as ANSI, and a
+    # non-ASCII literal in it comes out mangled -- which would make the
+    # assertion compare mojibake with mojibake and pass.
+    $zhFormat = [string]([char]0x683C) + [char]0x5F0F
+    $chinesePolicy = Invoke-Api -Method GET -Path "/api/classify?policy=$badPolicyPath&corpus=$findingsPath&lang=zh"
+    Assert-Status "the same refusal asked for in Chinese is refused" 400 $chinesePolicy
+    $chinesePolicyBody = $chinesePolicy.Body | ConvertFrom-Json
+    Assert-True "and the reason is in the reader's language" `
+      ((Field $chinesePolicyBody "reason") -like ("*" + $zhFormat + "*"))
+  }
+
   # The Society layer: the collective, read over real HTTP.
   #
   # The machine is pyroduct's and the words are the vocabulary file's, and
@@ -2744,6 +2921,10 @@ The round read this site's code and judged it.
   Write-Host ""
   Write-Host "-- the duel"
   Test-Duel
+
+  Write-Host ""
+  Write-Host "-- the classifier"
+  Test-Classify
 
   Write-Host ""
   Write-Host "-- the collective"

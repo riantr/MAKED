@@ -2523,14 +2523,21 @@ function Get-CodeFormats {
   Sort-Set $out
 }
 
-# The formats the document names, in the table of the files a reader can
-# change. The rows are the ones that name the environment variable that points
-# at the file, so a format mentioned in an example elsewhere in the document is
-# not read as a claim about the table.
+# The formats the document names, in the tables of the files a reader can
+# change. The rows are the TABLE ROWS that name a format, so a format
+# mentioned in an example elsewhere in the document -- a fenced block, not a
+# row -- is not read as a claim about the tables.
+#
+# The rows are not found by the environment variable they name. The analyser's
+# policy is named by the request that asks for it and not by a variable, and it
+# has a table of its own: a filter that looked for the four variables would
+# read the tree as having four formats and the document as having four, and
+# the fifth -- the one the tree added -- would be in neither set, which is a
+# gate that cannot see the thing it was written for.
 function Get-DocFormats {
   $out = @()
   foreach ($line in ($readme -split "`r?`n")) {
-    if ($line -notmatch '^\|.*MAKED_(MODEL|RESEARCH|SOCIETY|CORPUS)') { continue }
+    if ($line -notmatch '^\|.*maked\.[a-z]+\.v[0-9]+') { continue }
     foreach ($m in [regex]::Matches($line, 'maked\.[a-z]+\.v[0-9]+')) {
       $out += $m.Value
     }

@@ -18,8 +18,8 @@ silently skipped.
 
 One ring: **34 positions × 8 slots × 272 rules**. One subject per domain, one group
 across the domains (20 states), one society for the collective (13 positions × 8 phases
-× 28 transitions). And **236 mutations** across the three suites, every one of which has
-to be accounted for — 235 killed by the tests, one deliberately equivalent.
+× 28 transitions). And **243 mutations** across the three suites, every one of which has
+to be accounted for — 242 killed by the tests, one deliberately equivalent.
 
 Three layers sit on that ring:
 
@@ -604,6 +604,7 @@ moon run --release --target native cmd/server
 | `PUT` | `/api/research/corpus` | put a corpus of your own |
 | `GET` | `/api/research/causal` | the causal estimate, and what it rests on |
 | `GET` | `/api/duel` | two corpora joined: the sites the two sides report differently |
+| `GET` | `/api/classify` | one analyser's policy applied to a round's findings |
 | `GET` | `/api/society` | the collective: where it stands, what it can do |
 | `POST` | `/api/society/step` | take a move for the collective |
 
@@ -856,6 +857,8 @@ MAKED_moonbit/
 │   ├── corpus.mbt                    # the corpus
 │   ├── corpus_sources.mbt            # where the documents come from: arxiv, a feed, a folder
 │   ├── duel.mbt                      # the duel: two readings, and where they disagree
+│   ├── analyser.mbt                   # the analyser's machine file: what its rules mean, at one version
+│   ├── classifier.mbt                 # the classifier: what the policy says about each finding
 │   ├── datafile.mbt                  # a file that may be JSON or YAML
 │   ├── causal.mbt                    # the causal estimate
 │   ├── narration.mbt                 # the sentences
@@ -865,7 +868,7 @@ MAKED_moonbit/
 │   ├── session.mbt                   # explorations, timelines, exports
 │   ├── database.mbt                  # SQLite
 │   ├── *_test.mbt                    # 469 tests
-│   └── *_wbtest.mbt                  # 34 tests
+│   └── *_wbtest.mbt                  # 48 tests
 ├── frontend/                         # the single-page app (js)
 │   ├── app.mbt                       # the TEA loop and the messages
 │   ├── i18n.mbt                      # the words the client owns
@@ -895,11 +898,11 @@ MAKED_moonbit/
 │   └── notes/                        # the corpus the local example names
 │       └── failed-launch.md
 ├── tools/
-│   ├── integration-test.ps1          # 513 checks against a running server
-│   ├── mutate-backend.ps1            # 155 mutations of the backend
+│   ├── integration-test.ps1          # 541 checks against a running server
+│   ├── mutate-backend.ps1            # 162 mutations of the backend
 │   ├── mutate-frontend.ps1           # 65 mutations of the frontend
 │   ├── mutate-loop.ps1               # 16 mutations of the loop
-│   ├── check-mutation-anchors.ps1    # 236 anchors, and whether any is dead
+│   ├── check-mutation-anchors.ps1    # 243 anchors, and whether any is dead
 │   ├── check-readme.ps1              # the claims this document states, against the tree
 │   ├── check-readme.sh               # the same gate, in bash
 │   ├── check-docs.ps1                # the other documents' claims, against the tree
@@ -1283,6 +1286,68 @@ folder that is not there is refused as a side that could not be read: a duel tha
 did not happen is not a duel that found nothing, and the two look identical if
 neither is said.
 
+### A classification of your own
+
+What a scanner's rule *means* depends on where it fired: the same rule on the same
+analyser is a real defect in one directory and a false positive in another. Measured
+on one round of 159 findings, eleven of the seventy-seven rules carried more than one
+verdict, while the triple (analyser, rule, directory) carried exactly one for every
+one of them. So the policy that reads a finding is a rule, a directory and a verdict —
+and the directory is what makes the verdict sayable.
+
+`GET /api/classify` reads such a policy and applies it to a round's reports:
+
+```bash
+curl "http://127.0.0.1:8080/api/classify?policy=./policy.json&corpus=./reports/last-round"
+```
+
+The policy is a **file**, and it is per analyser version. It is not one of the four files
+above: those four are read at start-up and the whole server runs on them, while the
+policy is named by the request that asks the question.
+
+| File | Format | Named by | What it decides |
+|---|---|---|---|
+| The analyser's policy | `maked.analyser.v1` (JSON) | the request (`?policy=`) | what one rule of one analyser means, in one directory, at one version |
+
+```json
+{
+  "format": "maked.analyser.v1",
+  "analyser": "moonbit_KuiwanCodeSecurity",
+  "version": "1.0.0",
+  "false_positive_verdict": "false positive",
+  "rules": [
+    { "rule": "JS001", "directory": "benchmarks/owasp-subset/safe", "verdict": "false positive" }
+  ]
+}
+```
+
+The rules are in priority order and the first one that matches wins, so the order in
+the file *is* the priority and a reader can see it. A directory is a path prefix
+matched on the boundary: the rule about `benchmarks` is not about `benchmarks-old.js`,
+and the rule about `src` is not about `lib/src`.
+
+The policy says which of **its own** words is the false-positive one, and the count is
+made by that word. A policy that names none counts no false positives at all, because
+a rate of zero that came from not knowing what to count is not a rate of zero.
+
+A finding the policy does not cover carries **no verdict** — not "false positive", not
+a default. It is reported as uncovered, and the answer says how many there were, so a
+rate over the findings the policy covers is a rate over *those* findings and not over
+all of them.
+
+A policy is about **one analyser at one version**, so a finding from another analyser
+is a finding it says nothing about. This is not a formality: two analysers carry the
+same rule ids, and a policy that answered for all of them would be answering about
+rules it was never written for.
+
+The policy file is refused, with the reason, when it names no format, no analyser, no
+version, or has a rule with no verdict — and the reason is written in the language the
+request asked for, because the reader of a policy file is the person who edits it.
+
+**MAKED runs nothing here either.** The findings were written down by the round; this
+reads them and asks the policy what they mean. The same folder and the same file give
+the same answer on any machine, with no clock and no network.
+
 ### A vocabulary of your own
 
 `research/society.yaml` names the collective's 13 positions, 8 phases and 18 triggers in
@@ -1400,18 +1465,18 @@ form fields are not demanded to carry rules they do not need.
 
 | What | How many | How it is checked |
 |---|---|---|
-| Backend tests | 503 | `moon test --target native backend` |
+| Backend tests | 517 | `moon test --target native backend` |
 | Frontend tests | 185 | `moon test --target js frontend` |
-| Integration checks | 513 | `tools/integration-test.ps1` — against a server that is really running |
-| Backend mutations | 155 | `tools/mutate-backend.ps1` |
+| Integration checks | 541 | `tools/integration-test.ps1` — against a server that is really running |
+| Backend mutations | 162 | `tools/mutate-backend.ps1` |
 | Frontend mutations | 65 | `tools/mutate-frontend.ps1` |
 | Loop mutations | 16 | `tools/mutate-loop.ps1` |
-| Mutation anchors | 236 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
+| Mutation anchors | 243 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
 | CI gates | 18 | `ci.sh` |
 
 The eighteen are the gates in `ci.sh`, and the CI workflow runs nine of them. The
 three mutation batteries are not among the eighteen: they rewrite the source and
-re-run the suites 236 times, which is an hour of work, and they are run by hand.
+re-run the suites 243 times, which is an hour of work, and they are run by hand.
 
 ## Verification
 
@@ -1431,8 +1496,8 @@ On top of the two suites, a run has these:
 
 | What | How | What it establishes |
 |---|---|---|
-| The integration suite | `tools/integration-test.ps1` — 513 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
-| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 236 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
+| The integration suite | `tools/integration-test.ps1` — 541 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
+| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 243 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
 | The document gates | `tools/check-readme.sh` and `tools/check-readme.ps1`, `tools/check-docs.sh` and `tools/check-docs.ps1` | the claims in this file and in the architecture documents are the tree's |
 | The anchor gate | `tools/check-mutation-anchors.ps1` | every mutation points at a line the code still has, so a survivor means something |
 | The dependency check | `tools/dep-check.sh --strict` | the pins in `moon.mod` are the registry's newest |

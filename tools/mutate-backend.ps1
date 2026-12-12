@@ -1139,6 +1139,68 @@ $mutations = @(
     old  = '  } else if right_error != "" {'
     new  = '  } else if left_error != "" {'
   },
+  # The analyser's policy. A rule is about a DIRECTORY, and the directory is
+  # what makes the verdict sayable -- the same rule on the same analyser is a
+  # real defect in one directory and a false positive in another. These
+  # mutations are the three ways that can go wrong: a rule that matches a
+  # directory it does not name, a rule that matches nothing, and a rule that
+  # ignores the directory altogether.
+  @{
+    name = 'a rule matches a directory it does not name'
+    file = 'backend/analyser.mbt'
+    old  = '  if !path.has_prefix(directory) {'
+    new  = '  if path.length() < directory.length() {'
+  },
+  @{
+    name = 'a rule matches a directory on the letters alone'
+    file = 'backend/analyser.mbt'
+    old  = '  let next = path[directory.length()]'
+    new  = '  let next = ''x'''
+  },
+  @{
+    name = 'the policy ignores the directory and matches the rule alone'
+    file = 'backend/analyser.mbt'
+    old  = '    if entry.rule == rule && directory_matches(entry.directory, path) {'
+    new  = '    if entry.rule == rule {'
+  },
+  @{
+    name = 'the classifier judges a finding the policy says nothing about'
+    file = 'backend/classifier.mbt'
+    old  = '    None => None'
+    new  = '    None =>
+      Some({
+        tree: finding.site.tree,
+        path: finding.site.path,
+        line: finding.site.line,
+        rule: finding.rule,
+        verdict: "true positive",
+        document_id: finding.document_id,
+      })'
+  },
+  @{
+    name = 'the classifier counts no false positives'
+    file = 'backend/classifier.mbt'
+    old  = '        if false_positive_word != "" && one.verdict == false_positive_word {'
+    new  = '        if false {'
+  },
+  # A policy is about ONE analyser at ONE version, and the rules of two
+  # analysers can carry the same ids. A policy that answered for another
+  # analyser would be answering about rules it was never written for.
+  @{
+    name = 'the policy covers a finding from another analyser'
+    file = 'backend/analyser.mbt'
+    old  = '  self.analyser == "" || self.analyser == tree'
+    new  = '  self.analyser == ""'
+  },
+  # The reader of a policy file is the person who edits it by hand, and the
+  # reason a policy was refused is a sentence that person has to read. So it
+  # is written in the language they asked for.
+  @{
+    name = 'the policy refuses in English whatever the reader asked for'
+    file = 'backend/analyser.mbt'
+    old  = '    Chinese => chinese'
+    new  = '    Chinese => english'
+  },
   # The discovery document. An agent that reads it has nothing else to go
   # on, so every part of it that can go missing has to be caught.
   @{

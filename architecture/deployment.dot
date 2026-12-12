@@ -57,6 +57,7 @@ digraph maked_deployment {
         h_loop [label="GET|POST /api/loop/*", fillcolor="#fce5cd"]
         h_research [label="GET|POST|PUT /api/research/*", fillcolor="#fce5cd"]
         h_duel [label="GET /api/duel", fillcolor="#fce5cd"]
+        h_classify [label="GET /api/classify", fillcolor="#fce5cd"]
         h_society [label="GET|POST /api/society/*", fillcolor="#fce5cd"]
         h_agent [label="GET /api/agent", fillcolor="#fce5cd"]
       }
@@ -124,6 +125,8 @@ digraph maked_deployment {
   mw_routes -> h_sessions
   mw_routes -> h_loop
   mw_routes -> h_research
+  mw_routes -> h_duel
+  mw_routes -> h_classify
   mw_routes -> h_society
   mw_routes -> h_agent
 

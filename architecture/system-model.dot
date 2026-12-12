@@ -31,14 +31,14 @@ digraph maked_components {
     node [fillcolor="#d4e6f1"]
 
     framework [label="Framework\nbackend/app.mbt\nbackend/request.mbt\nbackend/response.mbt\nRoute table +\nmiddleware chain"]
-    api       [label="API\nbackend/api.mbt\n42 JSON endpoints"]
+    api       [label="API\nbackend/api.mbt\n43 JSON endpoints"]
     content   [label="Content\nbackend/pages.mbt\nbackend/database.mbt\nThe ten public pages\nand the SQLite store"]
     assembly  [label="Assembly\nbackend/maked_app.mbt\nbackend/bootstrap.mbt\nbackend/version.mbt\nReads the files\nMAKED runs"]
     machine   [label="Machine\nbackend/model.mbt\nbackend/loop.mbt\nbackend/step.mbt\nbackend/metrics.mbt\nThe state machine\nMAKED runs"]
     sessions  [label="Sessions and society\nbackend/session.mbt\nbackend/society.mbt\nNamed explorations\nand the collective"]
     work      [label="The reader's work\nbackend/entries.mbt\nbackend/datafile.mbt\nbackend/export_words.mbt\nWhat the reader\nbrings, and takes away"]
     language  [label="Language\nbackend/i18n.mbt\nbackend/narration.mbt\nThe language the\nserver answers in"]
-    research  [label="Research\nbackend/research.mbt\nbackend/research_config.mbt\nbackend/corpus.mbt\nbackend/corpus_sources.mbt\nbackend/duel.mbt\nbackend/causal.mbt\nWhat a document means"]
+    research  [label="Research\nbackend/research.mbt\nbackend/research_config.mbt\nbackend/corpus.mbt\nbackend/corpus_sources.mbt\nbackend/duel.mbt\nbackend/analyser.mbt\nbackend/classifier.mbt\nbackend/causal.mbt\nWhat a document means"]
     agent     [label="Agent\nbackend/agent.mbt\nThe seven tools\nanother agent calls"]
   }
 

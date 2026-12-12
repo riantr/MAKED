@@ -1285,6 +1285,99 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     Response::json(body)
   })
 
+  // The classifier: what one analyser's policy says about a round's findings.
+  //
+  // GET /api/classify?policy=<file>&corpus=<folder> → the findings, each one
+  //   classified by the policy or reported as uncovered, and the counts a
+  //   rate is made of
+  //
+  // The policy is a FILE and it is per analyser version: what a rule means
+  // depends on the version of the analyser that wrote it, and two readers can
+  // disagree about it. Putting it in a file is what lets the next version of
+  // the policy be a different file rather than a different program.
+  //
+  // NOTHING HERE RUNS AN ANALYSER. The findings were written down by the
+  // round; this reads them and asks the policy what they mean. The same
+  // folder and the same file give the same answer on any machine.
+  //
+  // A policy that cannot be read, or that is not a policy this version
+  // understands, is refused with the reason -- the reason the policy gave,
+  // in the language that was asked for, because the reader of a policy file
+  // is the person who edits it.
+  //
+  // A policy that is for ANOTHER analyser is not refused. A policy is about
+  // one analyser at one version, so a finding from another analyser is a
+  // finding this policy says nothing about: it comes back uncovered,
+  // carrying no verdict, and the counts say how many of them there were.
+  // Refusing the whole round instead would throw away the findings the
+  // policy DOES speak about, which are the ones it was written for.
+  app.get("/api/classify", req => {
+    let lang = lang_of(req)
+    let policy_path = req.query("policy")
+    let corpus_path = req.query("corpus")
+    let policy_file = match policy_path {
+      Some(path) if path != "" => path
+      _ => {
+        let body : Json = {
+          "error": "classify_needs_a_policy",
+          "reason": match lang {
+            English =>
+              "a classification is a policy applied to a round's findings: name the policy file, as ?policy=<file>&corpus=<folder>"
+            Chinese =>
+              "一次分类是把一份策略用到一轮的发现上：把策略文件写上，?policy=<文件>&corpus=<文件夹>。"
+          },
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let folder = match corpus_path {
+      Some(path) if path != "" => path
+      _ => {
+        let body : Json = {
+          "error": "classify_needs_a_corpus",
+          "reason": match lang {
+            English =>
+              "a classification needs the round's findings: name the folder, as ?policy=<file>&corpus=<folder>"
+            Chinese =>
+              "一次分类需要这一轮的发现：把文件夹写上，?policy=<文件>&corpus=<文件夹>。"
+          },
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let policy = match read_analyser_file(policy_file, lang) {
+      Accepted(analyser) => analyser
+      Rejected(reason) => {
+        let body : Json = {
+          "error": "classify_policy_unreadable",
+          "reason": reason,
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let no_documents : Array[Document] = []
+    let (documents, corpus_error) = match read_local_documents(folder, 5000) {
+      Ok(read) => (read.documents, "")
+      Err(reason) => (no_documents, reason)
+    }
+    if corpus_error != "" {
+      let body : Json = {
+        "error": "classify_corpus_unreadable",
+        "reason": corpus_error,
+      }
+      return Response::json(body, status=400)
+    }
+    let findings = duel_findings_of(documents)
+    let classification = classify_all(policy, findings)
+    let body : Json = {
+      "policy": policy.to_json(),
+      "policy_path": policy_file,
+      "corpus": folder,
+      "result": classification.to_json(),
+    }
+    Response::json(body)
+  })
+
   // The Society layer: pyroduct's collective machine, the words for it, and
   // where the collective is standing.
   //
