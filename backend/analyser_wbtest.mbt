@@ -197,6 +197,56 @@ test "the false positives are listed" {
 }
 
 ///|
+/// The count of the false positives and the list of them are the same thing.
+///
+/// They are computed by two different pieces of code -- the count while the
+/// findings are read, the list when the answer is written -- and an answer
+/// that carries a count and a list that tell different stories is an answer
+/// a reader cannot act on: "two false positives" beside a list of one says
+/// that one of them is a finding nobody can name.
+test "the count of false positives and the list of them agree" {
+  let policy = analyser_one_rule()
+  let findings = [
+    classified_finding(
+      "moonbit_KuiwanCodeSecurity", "JS001", "benchmarks/owasp-subset/safe/safe-01.js",
+      1,
+    ),
+    classified_finding(
+      "moonbit_KuiwanCodeSecurity", "JS001", "benchmarks/owasp-subset/safe/safe-02.js",
+      2,
+    ),
+    classified_finding(
+      "moonbit_KuiwanCodeSecurity", "JS001", "benchmarks/owasp-subset/vulnerable/vuln-01.js",
+      3,
+    ),
+  ]
+  let result = classify_all(policy, findings)
+  assert_eq(result.false_positives, false_positives_of(result).length())
+  // And the same for the policy that names no word: the count is zero and
+  // the list is empty, because the two are one thing.
+  let silent = {
+    analyser: "moonbit_KuiwanCodeSecurity",
+    version: "1.0.0",
+    rules: [
+      {
+        rule: "JS001",
+        directory: "benchmarks/owasp-subset/safe",
+        verdict: "false positive",
+      },
+    ],
+    false_positive_verdict: "",
+    path: "",
+  }
+  let quiet = classify_all(silent, findings)
+  assert_eq(quiet.false_positives, false_positives_of(quiet).length())
+  assert_eq(quiet.false_positives, 0)
+  // The findings the policy covered are still covered: a policy that names
+  // no word says nothing about what it does not judge, and it still judges
+  // what it does.
+  assert_eq(quiet.classified, 2)
+}
+
+///|
 /// The first rule that matches wins, and the order is the priority: a rule
 /// about a specific directory is written above a rule about the whole tree.
 test "the first rule that matches wins" {

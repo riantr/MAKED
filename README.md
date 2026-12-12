@@ -868,7 +868,7 @@ MAKED_moonbit/
 │   ├── session.mbt                   # explorations, timelines, exports
 │   ├── database.mbt                  # SQLite
 │   ├── *_test.mbt                    # 469 tests
-│   └── *_wbtest.mbt                  # 48 tests
+│   └── *_wbtest.mbt                  # 49 tests
 ├── frontend/                         # the single-page app (js)
 │   ├── app.mbt                       # the TEA loop and the messages
 │   ├── i18n.mbt                      # the words the client owns
@@ -1465,7 +1465,7 @@ form fields are not demanded to carry rules they do not need.
 
 | What | How many | How it is checked |
 |---|---|---|
-| Backend tests | 517 | `moon test --target native backend` |
+| Backend tests | 518 | `moon test --target native backend` |
 | Frontend tests | 185 | `moon test --target js frontend` |
 | Integration checks | 541 | `tools/integration-test.ps1` — against a server that is really running |
 | Backend mutations | 162 | `tools/mutate-backend.ps1` |
