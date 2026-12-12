@@ -264,9 +264,10 @@ The agent's server is in the same directory, for an agent that drives MAKED inst
 person. `RUN.txt` inside the archive says the same thing. Downloads:
 <https://github.com/riantr/MAKED/releases>
 
-**v0.1.9 carries two of the three archives.** Its Linux and Windows archives are
-attached to the release page. The macOS archive was never built, and this account was
-not the reason: the workflow asked for the `macos-14` label, GitHub had retired the
+**v0.1.10 carries all three archives**, and the macOS one is the first this project
+has ever shipped. v0.1.9's page carries two of the three: its Linux and Windows
+archives are attached, and the macOS archive was never built. This account was not the
+reason: the workflow asked for the `macos-14` label, GitHub had retired the
 configuration that label resolved to, and the job was cancelled before it ran a single
 step — "The configuration 'macos-14-arm64-us-default' is not supported". The workflow
 now asks for `macos-15`, the arm64 label GitHub offers today. Arm64 is not a
@@ -274,27 +275,28 @@ preference: the toolchain installer recognises "Darwin arm64", "Linux x86_64" an
 "Linux aarch64" only, so the Intel macOS runner GitHub also offers, `macos-15-intel`,
 fails with "Unsupported platform".
 
-The label has been shown to schedule a runner on this account. A probe run
-(48926744393) dispatched the publish workflow with a tag that does not exist: the
-macOS leg was given a `macos-15` runner — the arm64 label, the one this account
-offers — and a job with thirteen steps to work through, where the retired label
+The label was shown to schedule a runner on this account before anything was built on
+it. A probe run (48926744393) dispatched the publish workflow with a tag that does not
+exist: the macOS leg was given a `macos-15` runner — the arm64 label, the one this
+account offers — and a job with thirteen steps to work through, where the retired label
 had given no runner at all. The probe published nothing: the checkout of the
 missing tag fails first, and every later step waits on the publish job, so
 nothing reached the registry and no release was created. What it settled is one
-thing: the runner is there. The build itself has not run on it yet.
+thing: the runner is there. The build ran on that runner in the release
+(48934475885), and `maked-0.1.10-macos-arm64.tar.gz` is on the page.
 
-That archive is not coming from that tag, and a re-run cannot bring it: a re-run uses
+The archive is not coming from v0.1.9's tag, and a re-run cannot bring it: a re-run uses
 the workflow as it was committed at the tag, which still asks for `macos-14`, and that
 source pins a dependency the current toolchain refuses to compile — the 0.2.4 sqlite3
 release fails with `Error: [4036]` (see **What the release was checked on**). The next
-release has to be cut from this tree.
+release had to be cut from a tree that compiles, and v0.1.10 is it.
 
 The workflow now attaches whatever the platform builds produced, so one missing runner
 can still fail its own platform but can no longer take the other archives down with it —
-v0.1.9's page is the one that predates that change. A macOS user is served by the docker
-image above and `moon run` until then. The workflow is what this table describes; the
-state of one release page is a fact about that page, and it is written down here rather
-than left for a reader to discover.
+v0.1.9's page is the one that predates that change, and it is the page that carries two
+archives of three. The workflow is what this table describes; the state of one release
+page is a fact about that page, and it is written down here rather than left for a
+reader to discover.
 
 ### What the release was checked on
 
@@ -396,9 +398,11 @@ Five changes, and **none of them breaks the published surface**:
   them `alert_experimental` in the frontend test file, and one
   `alert_xss_vulnerable` that the tree accepts and names, at
   `frontend/views.mbt:169`.
-- **The macOS leg asks for a label GitHub still offers.** `macos-15` instead of the
-  retired `macos-14`, and a probe run (48926744393) shows that label scheduling an
-  arm64 runner on this account, where the retired one scheduled none.
+- **The macOS leg asks for a label GitHub still offers, and the release built on it.**
+  `macos-15` instead of the retired `macos-14`, and a probe run (48926744393) shows
+  that label scheduling an arm64 runner on this account, where the retired one
+  scheduled none. The release (48934475885) built `maked-0.1.10-macos-arm64.tar.gz`
+  on that runner: the first macOS archive this project has shipped.
 - **Two document gates learned to read the tree instead of its names.** They used to
   find the MCP library by looking for its binding in the source, and the PowerShell
   one used to lose a manifest that had a single import. Both now read the manifest,
@@ -1391,11 +1395,11 @@ proves is a gate whose silence reads as a pass. These are the gaps:
 - **One browser.** The browser app is exercised by the frontend suite and by the
   integration suite. It has not been driven through a matrix of browsers on real
   machines.
-- **No macOS archive.** The `macos-14` label the workflow asked for had been retired by
-  GitHub, so that leg never started and the release page carries two archives of three.
-  The workflow now asks for `macos-15`, and a probe run (48926744393) has shown that
-  label scheduling an arm64 runner on this account. The build has not run on that runner
-  yet, so no archive built by this tree has been shown to exist.
+- **The macOS archive was built, not run.** v0.1.10 carries a `macos-arm64` archive,
+  built on an arm64 `macos-15` runner. Nobody has unpacked it on a Mac and started the
+  server, so what is verified is that the workflow builds it and attaches it, not that
+  it runs. The `macos-14` label v0.1.9 asked for had been retired by GitHub, which is
+  why that page carries two archives of three.
 - **The third-party analysers are not gates.** `riantr/LunaFlow` and
   `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
   LunaFlow's 68 findings were checked against the source one by one, and none of them
