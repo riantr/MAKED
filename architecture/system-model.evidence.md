@@ -27,7 +27,7 @@ literal is. Confidence is **high** unless noted otherwise.
 | `App::adapt` bridges to moonback's `@moonback.Handler` | `backend/app.mbt:109-112` | high |
 | Catch-all GET `/*rest` returns JSON 404 | `backend/app.mbt:146` | high |
 | Route conflicts use `fail` (not `raise`) | `backend/app.mbt:141` | high |
-| 43 API routes: pages, entries, sessions, loop, research, duel, classifier, society, agent | `backend/api.mbt:19-1479` | high |
+| 46 API routes: pages, entries, sessions, loop, research, duel, classifier, findings, adjudication, society, agent | `backend/api.mbt:19-1717` | high |
 | Database wraps sqlite3.Connection | `backend/database.mbt:26` | high |
 | Schema: `pages` table with 17 columns | `backend/database.mbt:76-88`, `backend/database.mbt:220-244` | high |
 | Schema: 5 more columns for a reader's correction of a page | `backend/database.mbt:220-244` | high |
@@ -35,7 +35,7 @@ literal is. Confidence is **high** unless noted otherwise.
 | Seed uses `INSERT ... ON CONFLICT DO UPDATE` | `backend/database.mbt:94-123` | high |
 | Three SQLite behaviours drove the helper shape | `backend/database.mbt:1-17` | high |
 | Page struct with 17 fields (11 English + 6 Chinese), derives Eq | `backend/pages.mbt:31-72` | high |
-| 10 seed pages: 5 ring domains + tutorial, about, tasks + index + 404 | `backend/pages.mbt:421-521` | high |
+| 10 seed pages: 5 ring domains + tutorial, about, tasks + index + 404 | `backend/pages.mbt:570-672` | high |
 | Ring order: M -> D -> E -> A -> K (clockwise, not spelling order) | `backend/pages.mbt:235` | high |
 | Request wraps moonback Request | `backend/request.mbt:9` | high |
 | Response is a value type with Body enum | `backend/response.mbt:10-21` | high |

@@ -102,6 +102,49 @@ The loop, the timeline and the research endpoints take `?lang=zh` as well:
 need it — the model carries both vocabularies, so a client can choose for
 itself.
 
+## Driving a QA round
+
+The seven tools above move the subject loop. A **QA round** is a different
+thing — a round of a scanner's findings, written down, ruled on, and measured —
+and it has its own routes. They are listed apart from the tools in the
+discovery document, under `qa`, so the two can be told apart.
+
+| Method | Path | What it takes |
+|---|---|---|
+| `GET` | `/api/classify` | policy=<file>&corpus=<folder> |
+| `POST` | `/api/findings` | policy=<file>&corpus=<folder> |
+| `GET` | `/api/entries` | — |
+| `PUT` | `/api/entries/:id/adjudication` | {"ruling": "<the word you rule by>"} |
+| `GET` | `/api/adjudication` | analyser=<name>, or nothing |
+| `GET` | `/api/pages/:slug` | slug=knowledge |
+
+The order is the order the flywheel turns in.
+
+1. **`GET /api/classify`** says what one analyser's policy means about a
+   round's findings. The policy is a file, and it is per analyser version.
+2. **`POST /api/findings`** writes those findings into the ledger, one entry
+   per finding the policy covers. The entry is the document: the round's own
+   front matter and the policy's words, titled by the site. Writing the same
+   round twice writes nothing the second time.
+3. **`PUT /api/entries/:id/adjudication`** is your ruling on one finding. It
+   is written **over** the entry, at the head of its body under `RULING:`, so
+   the round's own verdict is still there beside it to be compared with.
+   A second ruling replaces the first.
+4. **`GET /api/adjudication`** measures the rulings: what the round's low
+   confidence does to the chance that a finding is ruled a false positive,
+   holding the finding's class constant. It answers with the estimate, its
+   interval, the balance of the two groups, whether they overlap, and how
+   wrong the estimate could be. It refuses, with a reason, when the ledger
+   cannot answer — and a refusal carries no number, because a zero next to no
+   data is a finding nobody made.
+5. **`GET /api/pages/:slug`**, with the slug `knowledge`, is where the answer is
+   read. The Knowledge page carries the measurement on it, computed from the
+   ledger when the page is read; the page's own words stay where they were.
+
+MAKED records the rulings and does the arithmetic. **What a finding IS, is
+yours** — MAKED does not run the analyser, does not judge the code, and does
+not decide the ruling.
+
 ## Changing the machine
 
 The machine is a file, and it can be changed while the server runs.

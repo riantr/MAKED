@@ -4,10 +4,10 @@
 /// the trees it scans, and what a firing MEANS depends on where it fired: the
 /// same rule on the same analyser is a real defect in one directory and a
 /// false positive in another. The measured corpus says so plainly -- across
-/// the 159 findings of the 2026-12-12 round, the pair (analyser, rule) alone
-/// carries more than one verdict for eleven of the seventy-seven rules, and
-/// the triple (analyser, rule, directory) carries exactly one for every one
-/// of them.
+/// the 159 findings of the 2026-12-12 round, a rule on its own carries more
+/// than one verdict for eleven of the seventy-seven rules, the pair (analyser,
+/// rule) narrows that to two, and the triple (analyser, rule, directory)
+/// carries exactly one for every one of them.
 ///
 /// So the policy that reads a finding cannot be a rule and a verdict. It is a
 /// rule, a directory and a verdict, and the directory is what makes the
@@ -79,6 +79,15 @@ pub(all) struct Analyser {
   /// no false positives: a rate of zero that came from not knowing what to
   /// count is not a rate of zero.
   false_positive_verdict : String
+  /// The word this policy uses for a finding whose confidence is low.
+  ///
+  /// The same rule as the false-positive word, for the same reason: the
+  /// confidence bands are the analyser's own vocabulary, and a measurement
+  /// that says "the treated group is the findings whose confidence is low"
+  /// has to mean one particular word. A policy that names no such word
+  /// cannot be measured against, and the measurement says so rather than
+  /// picking a band of its own.
+  low_confidence_word : String
   /// Where the policy was read from. Empty when it is the built-in one.
   path : String
 }
@@ -119,6 +128,7 @@ pub fn Analyser::builtin() -> Analyser {
     version: "",
     rules: [],
     false_positive_verdict: "",
+    low_confidence_word: "",
     path: "",
   }
 }
@@ -212,6 +222,7 @@ pub fn Analyser::to_json(self : Analyser) -> Json {
     "analyser": self.analyser,
     "version": self.version,
     "false_positive_verdict": self.false_positive_verdict,
+    "low_confidence_word": self.low_confidence_word,
     "rules": rules,
   }
 }
@@ -318,6 +329,7 @@ pub fn Analyser::from_json(
     version,
     rules,
     false_positive_verdict: json_string(json, "false_positive_verdict"),
+    low_confidence_word: json_string(json, "low_confidence_word"),
     path,
   })
 }

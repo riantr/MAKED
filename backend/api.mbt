@@ -33,7 +33,10 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     // into it -- so a reader who asks for Chinese gets the prose rather than
     // the English one with a Chinese heading over it.
     let lang = lang_of(req)
-    let pages = db.all_pages().map(fn(p) { p.to_json(lang) })
+    // The Knowledge page carries the measurement, and the measurement is
+    // computed once for the whole list rather than once for every page.
+    let section = knowledge_section_for(db, lang)
+    let pages = db.all_pages().map(fn(p) { p.to_json_measured(lang, section) })
     let body : Json = { "pages": pages }
     Response::json(body)
   })
@@ -56,7 +59,8 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
   // cached copy would be a stale list of what the server holds.
   app.get("/api/bootstrap", req => {
     let lang = lang_of(req)
-    let pages = db.all_pages().map(fn(p) { p.to_json(lang) })
+    let section = knowledge_section_for(db, lang)
+    let pages = db.all_pages().map(fn(p) { p.to_json_measured(lang, section) })
     let entries = db.all_entries().map(fn(e) { e.to_json() })
     let body : Json = {
       "pages": pages,
@@ -81,7 +85,17 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     match req.param("slug") {
       Some(slug) =>
         match db.page_by_slug(slug) {
-          Some(page) => Response::json(page.to_json(lang))
+          Some(page) => {
+            // The Knowledge page carries the measurement, and only that
+            // page does: the other four are about the ring and not about
+            // what the ledger has learned.
+            let section = if page.letter == KNOWLEDGE_LETTER {
+              knowledge_section_for(db, lang)
+            } else {
+              ""
+            }
+            Response::json(page.to_json_measured(lang, section))
+          }
           None => {
             let body : Json = {
               "error": "not_found",
@@ -1378,6 +1392,297 @@ pub fn build_api(app : App, db : Database, db_path : String) -> Unit {
     Response::json(body)
   })
 
+  // The findings a round produced, written into the ledger as documents.
+  //
+  // POST /api/findings?policy=<file>&corpus=<folder> → one entry per
+  //   finding the policy covers, in the Experience domain, and the ids they
+  //   were given
+  //
+  // The findings were written down by the round; this reads them, asks the
+  // policy what it says about each one, and writes the covered ones into
+  // the ledger as entries. NOTHING HERE RUNS AN ANALYSER: the same folder
+  // and the same policy give the same entries, on any machine.
+  //
+  // A finding already in the ledger is not written again. The ledger is a
+  // record, not a log: a second run over the same round says "already
+  // there" instead of making a second copy of the same claim.
+  //
+  // A finding the policy does not cover is not written either. The policy
+  // says nothing about it, so an entry for it would carry a verdict nobody
+  // gave -- and the counts say how many of them there were.
+  app.post("/api/findings", req => {
+    let lang = lang_of(req)
+    let policy_file = match req.query("policy") {
+      Some(path) if path != "" => path
+      _ => {
+        let body : Json = {
+          "error": "findings_need_a_policy",
+          "reason": match lang {
+            English =>
+              "writing the findings down is a policy applied to a round's findings: name the policy file, as ?policy=<file>&corpus=<folder>"
+            Chinese =>
+              "把发现写进账本，是把一份策略用到一轮的发现上：把策略文件写上，?policy=<文件>&corpus=<文件夹>。"
+          },
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let folder = match req.query("corpus") {
+      Some(path) if path != "" => path
+      _ => {
+        let body : Json = {
+          "error": "findings_need_a_corpus",
+          "reason": match lang {
+            English =>
+              "writing the findings down needs the round's findings: name the folder, as ?policy=<file>&corpus=<folder>"
+            Chinese =>
+              "把发现写进账本需要这一轮的发现：把文件夹写上，?policy=<文件>&corpus=<文件夹>。"
+          },
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let policy = match read_analyser_file(policy_file, lang) {
+      Accepted(analyser) => analyser
+      Rejected(reason) => {
+        let body : Json = {
+          "error": "findings_policy_unreadable",
+          "reason": reason,
+        }
+        return Response::json(body, status=400)
+      }
+    }
+    let no_documents : Array[Document] = []
+    let (documents, corpus_error) = match read_local_documents(folder, 5000) {
+      Ok(read) => (read.documents, "")
+      Err(reason) => (no_documents, reason)
+    }
+    if corpus_error != "" {
+      let body : Json = {
+        "error": "findings_corpus_unreadable",
+        "reason": corpus_error,
+      }
+      return Response::json(body, status=400)
+    }
+    let findings = round_findings_of(documents)
+    let classification = classify_all(
+      policy,
+      findings.map(fn(finding) { finding.reported }),
+    )
+    // What the ledger already holds, keyed the way the entries are keyed.
+    let known : Array[String] = db
+      .all_entries()
+      .map(fn(entry) { entry_key(entry.body) })
+    let written : Array[Json] = []
+    let refused : Array[Json] = []
+    let mut already_there = 0
+    for index in 0..<findings.length() {
+      let finding = findings[index]
+      let judged = classification.findings[index]
+      if judged.verdict == "" {
+        // The policy says nothing about this one, so there is no verdict to
+        // write down. The count above says how many there were.
+        continue
+      }
+      let key = finding_key(finding, policy)
+      if known.contains(key) {
+        already_there += 1
+        continue
+      }
+      let title = finding_title(finding)
+      let body_text = finding_body(finding, policy, judged.verdict)
+      match Entry::validate("E", title, body_text, lang) {
+        Rejected(reason) =>
+          refused.push({
+            "tree": finding.reported.site.tree,
+            "path": finding.reported.site.path,
+            "line": finding.reported.site.line,
+            "reason": reason,
+          })
+        Accepted(domain, title_text, text) => {
+          let entry = db.insert_entry(domain, title_text, text)
+          known.push(key)
+          written.push({
+            "id": entry.id,
+            "title": entry.title,
+            "tree": finding.reported.site.tree,
+            "path": finding.reported.site.path,
+            "line": finding.reported.site.line,
+            "rule": finding.reported.rule,
+            "confidence": finding.reported.confidence,
+            "class": finding.class,
+            "verdict": judged.verdict,
+          })
+        }
+      }
+    }
+    let body : Json = {
+      "policy": policy.to_json(),
+      "policy_path": policy_file,
+      "corpus": folder,
+      // The findings the round produced, and how many of them the policy
+      // spoke about.
+      "findings": findings.length(),
+      "classified": classification.classified,
+      "uncovered": classification.uncovered,
+      "false_positives": classification.false_positives,
+      "false_positive_verdict": classification.false_positive_verdict,
+      // What was written, and what was not. Each entry carries its own id,
+      // in the same shape `GET /api/entries` carries it.
+      "written": written.length(),
+      "already_there": already_there,
+      "refused": refused,
+      "entries": written,
+    }
+    Response::json(body)
+  })
+
+  // The adjudication: a ruling written over a finding the ledger holds.
+  //
+  // PUT /api/entries/:id/adjudication → the body is {ruling}
+  //
+  // The ruling goes at the HEAD of the entry's body, under the key RULING,
+  // and the finding's own front matter stays where it was. The entry is
+  // corrected rather than replaced, so the round's own verdict and the
+  // policy's verdict are still there beside the ruling to be compared with
+  // it -- which is what a reader of the ledger wants: not a new claim, but
+  // a claim and its correction.
+  app.put("/api/entries/:id/adjudication", req => {
+    let lang = lang_of(req)
+    let id = match req.param("id") {
+      Some(raw) => @string.parse_int(raw) catch { _ => -1 }
+      None => -1
+    }
+    if id < 0 {
+      let raw = match req.param("id") {
+        Some(value) => value
+        None => ""
+      }
+      let body : Json = {
+        "error": "bad_id",
+        "id": raw,
+        "reason": bad_entry_id_reason(raw, lang),
+      }
+      Response::json(body, status=400)
+    } else {
+      let payload = req.json().unwrap_or(Json::empty_object())
+      let ruling = json_string(payload, "ruling").trim().to_owned()
+      if ruling == "" {
+        let body : Json = {
+          "error": "invalid_adjudication",
+          "id": id,
+          "reason": match lang {
+            English =>
+              "a ruling says what the finding is: name the word, as {\"ruling\": \"false positive\"}"
+            Chinese =>
+              "判定要说这个发现是什么：请写出那个词，{\"ruling\": \"false positive\"}。"
+          },
+        }
+        Response::json(body, status=400)
+      } else {
+        match db.entry_by_id(id.to_int64()) {
+          Some(entry) => {
+            let body_text = with_ruling(entry.body, ruling)
+            if db.update_entry(entry.id, entry.domain, entry.title, body_text) {
+              match db.entry_by_id(entry.id) {
+                Some(stored) => {
+                  let body : Json = {
+                    "entry": stored.to_json(),
+                    "ruling": ruling,
+                    "updated": true,
+                  }
+                  Response::json(body)
+                }
+                None => {
+                  let body : Json = {
+                    "error": "not_found",
+                    "id": id,
+                    "reason": entry_not_found_reason(id, lang),
+                  }
+                  Response::json(body, status=404)
+                }
+              }
+            } else {
+              let body : Json = {
+                "error": "not_found",
+                "id": id,
+                "reason": entry_not_found_reason(id, lang),
+              }
+              Response::json(body, status=404)
+            }
+          }
+          None => {
+            let body : Json = {
+              "error": "not_found",
+              "id": id,
+              "reason": entry_not_found_reason(id, lang),
+            }
+            Response::json(body, status=404)
+          }
+        }
+      }
+    }
+  })
+
+  // The measurement: what the adjudicated findings say about the analyser's
+  // own confidence band.
+  //
+  // GET /api/adjudication[?analyser=<name>] → the effect of the round's low
+  //   confidence on the chance that a finding is ruled a false positive,
+  //   with the balance, the overlap and the sensitivity
+  //
+  // The population is the LEDGER: the findings that have been ruled on.
+  // The words the counts are made by come from the policy each finding was
+  // judged under, and they are written into the entry, so the measurement
+  // needs nothing but the ledger.
+  //
+  // With no analyser named, the whole ledger is measured. A ledger holding
+  // two vocabularies is refused with the names, because a count made by two
+  // words is not a count.
+  app.get("/api/adjudication", req => {
+    let lang = lang_of(req)
+    let entries = db.all_entries()
+    let all = adjudicated_entries(entries)
+    let chosen = match req.query("analyser") {
+      Some(name) if name != "" =>
+        all.filter(fn(finding) { finding.policy_analyser == name })
+      _ => all
+    }
+    let outcome = estimate_false_positive_rate(chosen, lang)
+    let body : Json = {
+      // How many findings have been adjudicated at all, and how many of the
+      // ledger's entries are not ruled on: the measurement is over the
+      // first, and the second is what says how big the rest is.
+      "adjudicated": chosen.length(),
+      "entries": entries.length(),
+      "the_analysers": counted_words(
+        chosen.map(fn(finding) { finding.policy_analyser }),
+      ).map(fn(one) { one.to_json() }),
+      "the_rulings": counted_words(chosen.map(fn(finding) { finding.ruling })).map(fn(
+          one,
+        ) {
+          one.to_json()
+        },
+      ),
+      "the_classes": counted_words(chosen.map(fn(finding) { finding.class })).map(fn(
+          one,
+        ) {
+          one.to_json()
+        },
+      ),
+      // The slots are carried because the slot carries the ruling: a reader
+      // who sees that every "act" finding was ruled a false positive knows
+      // what the estimate is about before reading the estimate.
+      "the_slots": counted_words(chosen.map(fn(finding) { finding.slot })).map(fn(
+        one,
+      ) {
+        one.to_json()
+      }),
+      "the_effect": outcome.to_json(lang),
+    }
+    Response::json(body)
+  })
+
   // The Society layer: pyroduct's collective machine, the words for it, and
   // where the collective is standing.
   //
@@ -1615,6 +1920,27 @@ fn corpus_json(corpus : CorpusConfig) -> Json {
     "source": corpus.describe(),
     "path": corpus.path,
     "max_results": corpus.max_results,
+  }
+}
+
+///|
+/// The measurement the Knowledge page carries, in the language asked for.
+///
+/// The empty string when there is nothing to measure, or when the
+/// measurement could not be made at all: a page that cannot show its
+/// measurement is still a page, and a page that carries a broken number is
+/// worse than a page that carries none.
+///
+/// The measurement is made over the LEDGER -- the findings that have been
+/// ruled on -- and it is the same measurement `GET /api/adjudication`
+/// answers, so the page and the route cannot disagree about it.
+fn knowledge_section_for(db : Database, lang : Lang) -> String {
+  let entries = db.all_entries() catch { _ => return "" }
+  let findings = adjudicated_entries(entries)
+  let outcome = estimate_false_positive_rate(findings, lang)
+  match lang {
+    English => knowledge_section(outcome)
+    Chinese => knowledge_section_zh(outcome)
   }
 }
 

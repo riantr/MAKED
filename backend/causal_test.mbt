@@ -661,6 +661,43 @@ test "the estimate carries a sensitivity reading" {
 }
 
 ///|
+/// The number in the reading is rounded for reading.
+///
+/// The sentence says how strong a confounder would have to be to flip the
+/// estimate, and a person reads that sentence. Fifteen decimals is not more
+/// precise than the corpus behind it, and it makes the sentence unreadable --
+/// the same rule the pages follow for their own numbers, and the one the
+/// client follows for the numbers it shows beside this sentence.
+test "the number in the sensitivity reading is rounded" {
+  let result = estimated(mixed_corpus())
+  let reading = result.sensitivity.reading
+  // The reading carries one number: the multiple of confounding. Count the
+  // digits after its point, and hold them to three.
+  //
+  // The count is the LONGEST run of decimals in the reading, not the last
+  // one: a counter that reset on every letter ended the sentence at zero and
+  // held nothing at all.
+  let mut decimals = 0
+  let mut longest = 0
+  let mut after_point = false
+  for ch in reading.iter() {
+    let code = ch.to_int()
+    if code == 46 {
+      after_point = true
+    } else if after_point && code >= 48 && code <= 57 {
+      decimals += 1
+      if decimals > longest {
+        longest = decimals
+      }
+    } else {
+      after_point = false
+      decimals = 0
+    }
+  }
+  assert_true(longest <= 3)
+}
+
+///|
 /// The sensitivity interval is at least as wide as the confidence interval.
 ///
 /// The worst case is the confidence interval plus the bias a confounder

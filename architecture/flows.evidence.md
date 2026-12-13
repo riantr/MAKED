@@ -9,7 +9,7 @@
 | create_app opens DB, seeds, builds API | `backend/maked_app.mbt:11-26` | high |
 | Database::open calls migrate (CREATE TABLE IF NOT EXISTS) | `backend/database.mbt:26-31, 73-245` | high |
 | seed uses INSERT ... ON CONFLICT DO UPDATE | `backend/database.mbt:275` | high |
-| 8 seeded pages: 5 ring + tutorial, about, tasks | `backend/pages.mbt:421-521` | high |
+| 8 seeded pages: 5 ring + tutorial, about, tasks | `backend/pages.mbt:570-672` | high |
 | home_page and not_found_page seeded separately | `backend/bootstrap.mbt:310-313` | high |
 | logging_middleware is the only middleware | `backend/maked_app.mbt:16, 74` | high |
 | to_module registers catch-all GET /*rest for JSON 404 | `backend/app.mbt:146-149` | high |
@@ -25,7 +25,7 @@
 | The `history_fallback` is deliberately NOT used (would mask API 404s) | `backend/maked_app.mbt:87` | high |
 | rabbita mount triggers start() which issues GET /api/bootstrap | `frontend/app.mbt:2045` | high |
 | The bootstrap's answer asks for the loop status | `frontend/app.mbt:523` | high |
-| bootstrap returns `{"pages": [...], "entries": [...], "entry_domains": [...], "session_state": {...}}` | `backend/api.mbt:61-76` | high |
+| bootstrap returns `{"pages": [...], "entries": [...], "entry_domains": [...], "session_state": {...}}` | `backend/api.mbt:60-80` | high |
 | on_url_changed fires on mount when routing is configured | `frontend/app.mbt:1749` | high |
 | slug_of maps /about → about, / → index | `frontend/app.mbt:405` | high |
 
@@ -53,8 +53,8 @@
 
 | Step | Source | Confidence |
 |------|--------|------------|
-| seed_pages produces hardcoded HTML bodies | `backend/pages.mbt:422` | high |
-| Page::to_json writes 10 fields, the language choosing the wording | `backend/pages.mbt:92-116` | high |
+| seed_pages produces hardcoded HTML bodies | `backend/pages.mbt:570-672` | high |
+| Page::to_json writes 10 fields, the language choosing the wording | `backend/pages.mbt:93-113` | high |
 | Frontend Page struct mirrors backend shape | `frontend/page.mbt:18-37` | high |
 | decode_pages is total: missing fields get fallbacks | `frontend/page.mbt:148` | high |
 | page_view renders a seeded body as markup and a corrected body as text | `frontend/views.mbt:169` | high |

@@ -97,11 +97,7 @@ pub fn Page::to_json(self : Page, lang : Lang) -> Json {
   } else {
     lang.pick(self.title, self.title_zh)
   }
-  let body = if corrected {
-    self.corrected_body_of(lang)
-  } else {
-    lang.pick(self.body, self.body_zh)
-  }
+  let body = self.body_in(lang)
   {
     "slug": self.slug,
     "title": title,
@@ -113,6 +109,158 @@ pub fn Page::to_json(self : Page, lang : Lang) -> Json {
     "sort": self.sort,
     "corrected": corrected,
     "corrected_at": self.corrected_at,
+  }
+}
+
+///|
+/// The body the page shows, in the language asked for.
+///
+/// The reader's correction if there is one in this language, and the
+/// seeded body otherwise. One place decides, so that the page and the
+/// answer cannot show different bodies.
+pub fn Page::body_in(self : Page, lang : Lang) -> String {
+  if self.corrected_in(lang) {
+    self.corrected_body_of(lang)
+  } else {
+    lang.pick(self.body, self.body_zh)
+  }
+}
+
+///|
+/// The letter of the Knowledge page.
+///
+/// One place, because the page that carries the measurement is named by its
+/// letter and the ring's letters are the ring's.
+pub const KNOWLEDGE_LETTER : String = "K"
+
+///|
+/// A number for the page to show: three decimals, and no more.
+///
+/// A page is read by a person, and a person reads 0.212 and not
+/// 0.21200000000000002. The number is the same number either way; only the
+/// writing of it is shortened.
+fn page_number(value : Double) -> String {
+  (@math.round(value * 1000.0) / 1000.0).to_string()
+}
+
+///|
+/// The measurement, as the Knowledge page carries it.
+///
+/// It is a SECTION and not a replacement: the page's own prose stays where
+/// it is and the measurement is added to it. The page is the site's and the
+/// reader's, and a measurement that replaced them would be MAKED writing
+/// the page -- which is not what this project does.
+///
+/// The numbers are the measurement's own: the estimate, its standard error,
+/// its interval, how many findings it was made over, and the variables it
+/// held constant. What the number MEANS is the reader's to say.
+///
+/// A refusal is carried too, and with its reason: a page that said nothing
+/// about a measurement that could not be made would leave the reader
+/// wondering whether there was one.
+pub fn knowledge_section(outcome : AdjudicationOutcome) -> String {
+  match outcome {
+    Estimated(effect) => {
+      let head = "<p class=\"lead\"><strong>The measurement</strong> &mdash; what the ledger has learned.</p>"
+      let controls = effect.confounders.join(", ")
+      "<p>" +
+      head +
+      "The treatment was <em>" +
+      effect.treatment +
+      "</em> and the outcome was <em>" +
+      effect.outcome +
+      "</em>. Over " +
+      effect.n_obs.to_string() +
+      " adjudicated findings, " +
+      effect.n_treated.to_string() +
+      " of them treated, the effect is " +
+      page_number(effect.theta) +
+      ", with a standard error of " +
+      page_number(effect.se) +
+      " and an interval of [" +
+      page_number(effect.ci_lower) +
+      ", " +
+      page_number(effect.ci_upper) +
+      "]. The variables held constant were " +
+      controls +
+      ". " +
+      effect.sensitivity.reading +
+      "</p>"
+    }
+    Refused(refusal) =>
+      "<p class=\"lead\"><strong>The measurement</strong> &mdash; what the ledger has learned.</p>" +
+      "<p>It was not made: " +
+      refusal.reason +
+      "</p>"
+  }
+}
+
+///|
+/// The measurement, in Chinese.
+///
+/// Written again rather than translated, for the reason every page's
+/// Chinese is written again: a translation keeps the shape of the English,
+/// and the shape of an English paragraph is not the shape a Chinese reader
+/// expects.
+pub fn knowledge_section_zh(outcome : AdjudicationOutcome) -> String {
+  match outcome {
+    Estimated(effect) => {
+      let head = "<p class=\"lead\"><strong>这项测量</strong> —— 账本学到的东西。</p>"
+      let controls = effect.confounders.join("、")
+      "<p>" +
+      head +
+      "处理是<em>" +
+      effect.treatment +
+      "</em>，结果是<em>" +
+      effect.outcome +
+      "</em>。在" +
+      effect.n_obs.to_string() +
+      "个被判定过的发现里，有" +
+      effect.n_treated.to_string() +
+      "个属于处理组，估计值是" +
+      page_number(effect.theta) +
+      "，标准误是" +
+      page_number(effect.se) +
+      "，区间是[" +
+      page_number(effect.ci_lower) +
+      "，" +
+      page_number(effect.ci_upper) +
+      "]。被固定住的变量有" +
+      controls +
+      "。" +
+      effect.sensitivity.reading +
+      "</p>"
+    }
+    Refused(refusal) =>
+      "<p class=\"lead\"><strong>这项测量</strong> —— 账本学到的东西。</p>" +
+      "<p>没有做出来：" +
+      refusal.reason +
+      "</p>"
+  }
+}
+
+///|
+/// A page, as the answer carries it, with the measurement the Knowledge
+/// page carries.
+///
+/// The measurement is added to the page's own body, and only to the
+/// Knowledge page's: the other four pages are about the ring and not about
+/// what the ledger has learned.
+pub fn Page::to_json_measured(
+  self : Page,
+  lang : Lang,
+  section : String,
+) -> Json {
+  let json = self.to_json(lang)
+  match json {
+    Object(fields) => {
+      let out = fields.copy()
+      if self.letter == KNOWLEDGE_LETTER && section != "" {
+        out["body"] = Json::string(self.body_in(lang) + section)
+      }
+      Json::object(out)
+    }
+    _ => json
   }
 }
 

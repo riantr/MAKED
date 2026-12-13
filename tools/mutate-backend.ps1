@@ -1082,7 +1082,7 @@ $mutations = @(
   @{
     name = 'the version the agent reports drifts from the module'
     file = 'backend/version.mbt'
-    old  = 'pub const MAKED_VERSION : String = "0.1.10"'
+    old  = 'pub const MAKED_VERSION : String = "0.1.11"'
     new  = 'pub const MAKED_VERSION : String = "0.1.9"'
   },
   # The duel. The join is over two readings of the same corpus, and the three
@@ -1200,6 +1200,129 @@ $mutations = @(
     file = 'backend/analyser.mbt'
     old  = '    Chinese => chinese'
     new  = '    Chinese => english'
+  },
+  # The flywheel: the findings as documents, and the measurement over the
+  # rulings on them. These break the two ways that can go wrong without
+  # anything crashing: a document that is written down wrong, and a number
+  # that is measured wrong.
+  @{
+    name = 'the prose keeps the report''s front matter'
+    file = 'backend/findings.mbt'
+    old  = '    if is_front_matter_line(line) {'
+    new  = '    if false {'
+  },
+  @{
+    name = 'the class of a finding is never read'
+    file = 'backend/findings.mbt'
+    old  = '        class: field_of(document.summary, "CLASS"),'
+    new  = '        class: "",'
+  },
+  @{
+    name = 'the ruling is written at the foot of the entry'
+    file = 'backend/findings.mbt'
+    old  = '  "RULING: " + ruling + "\n" + kept.join("\n")'
+    new  = '  kept.join("\n") + "\nRULING: " + ruling'
+  },
+  @{
+    name = 'a second ruling is written beside the first'
+    file = 'backend/findings.mbt'
+    old  = '    if line.has_prefix("RULING:") {'
+    new  = '    if false {'
+  },
+  @{
+    name = 'the key of a finding forgets the policy'
+    file = 'backend/findings.mbt'
+    old  = '  policy.analyser
+}'
+    new  = '  ""
+}'
+  },
+  @{
+    name = 'the entry forgets the policy''s verdict'
+    file = 'backend/findings.mbt'
+    old  = '    "POLICY_VERDICT: " + verdict,'
+    new  = '    "POLICY_VERDICT: ",'
+  },
+  @{
+    name = 'the policy''s confidence band is not read'
+    file = 'backend/analyser.mbt'
+    old  = '    low_confidence_word: json_string(json, "low_confidence_word"),'
+    new  = '    low_confidence_word: "",'
+  },
+  @{
+    name = 'the treatment is the confidence that is not low'
+    file = 'backend/adjudication.mbt'
+    old  = '    let treated = if finding.confidence == low_confidence_word {'
+    new  = '    let treated = if finding.confidence != low_confidence_word {'
+  },
+  @{
+    name = 'the outcome is every ruling that is not the false positive'
+    file = 'backend/adjudication.mbt'
+    old  = '    y.push(if finding.ruling == false_positive_word { 1.0 } else { 0.0 })'
+    new  = '    y.push(if finding.ruling != false_positive_word { 1.0 } else { 0.0 })'
+  },
+  @{
+    name = 'the shape of the finding is not held constant'
+    file = 'backend/adjudication.mbt'
+    old  = '  let controls = control_classes(findings)'
+    new  = '  let controls = []'
+  },
+  @{
+    name = 'a ledger judged under two vocabularies is measured anyway'
+    file = 'backend/adjudication.mbt'
+    old  = '  if disagreeing.length() > 0 {'
+    new  = '  if false {'
+  },
+  @{
+    name = 'a ledger with no contrast is measured anyway'
+    file = 'backend/adjudication.mbt'
+    old  = '  if n_treated == 0 {'
+    new  = '  if false {'
+  },
+  @{
+    name = 'the adjudication measures a ledger whose groups do not overlap'
+    file = 'backend/adjudication.mbt'
+    old  = '  if !overlap.overlaps {'
+    new  = '  if overlap.overlaps {'
+  },
+  @{
+    name = 'the measurement is not added to the Knowledge page'
+    file = 'backend/pages.mbt'
+    old  = '      if self.letter == KNOWLEDGE_LETTER && section != "" {'
+    new  = '      if false {'
+  },
+  @{
+    name = 'the measurement replaces the page''s own words'
+    file = 'backend/pages.mbt'
+    old  = '        out["body"] = Json::string(self.body_in(lang) + section)'
+    new  = '        out["body"] = Json::string(section)'
+  },
+  @{
+    name = 'the number on the page is not the number the measurement carries'
+    file = 'backend/pages.mbt'
+    old  = '  (@math.round(value * 1000.0) / 1000.0).to_string()'
+    new  = '  value.to_string()'
+  },
+  @{
+    name = 'the number in the sensitivity reading is not rounded'
+    file = 'backend/causal.mbt'
+    old  = '  (@math.round(value * 1000.0) / 1000.0).to_string()'
+    new  = '  value.to_string()'
+  },
+  @{
+    name = 'the discovery document names no QA routes'
+    file = 'backend/agent.mbt'
+    old  = '    "qa": Json::array(agent_qa_endpoints()),'
+    new  = '    "qa": Json::array([]),'
+  },
+  @{
+    # A route the server does not register is a route an agent cannot call.
+    # The document named a concrete page where the tree has a parameter, and
+    # the mistake is invisible until the gate compares the two.
+    name = 'the discovery document names a route the server does not have'
+    file = 'backend/agent.mbt'
+    old  = '      "path": "/api/pages/:slug",'
+    new  = '      "path": "/api/pages/knowledge",'
   },
   # The discovery document. An agent that reads it has nothing else to go
   # on, so every part of it that can go missing has to be caught.

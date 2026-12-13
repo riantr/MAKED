@@ -58,6 +58,9 @@ digraph maked_deployment {
         h_research [label="GET|POST|PUT /api/research/*", fillcolor="#fce5cd"]
         h_duel [label="GET /api/duel", fillcolor="#fce5cd"]
         h_classify [label="GET /api/classify", fillcolor="#fce5cd"]
+        h_findings [label="POST /api/findings", fillcolor="#fce5cd"]
+        h_ruling [label="PUT /api/entries/:id/adjudication", fillcolor="#fce5cd"]
+        h_adjudication [label="GET /api/adjudication", fillcolor="#fce5cd"]
         h_society [label="GET|POST /api/society/*", fillcolor="#fce5cd"]
         h_agent [label="GET /api/agent", fillcolor="#fce5cd"]
       }
@@ -127,6 +130,9 @@ digraph maked_deployment {
   mw_routes -> h_research
   mw_routes -> h_duel
   mw_routes -> h_classify
+  mw_routes -> h_findings
+  mw_routes -> h_ruling
+  mw_routes -> h_adjudication
   mw_routes -> h_society
   mw_routes -> h_agent
 
@@ -138,6 +144,9 @@ digraph maked_deployment {
   h_domains -> db [style=dashed, label="(in-memory)"]
   h_model -> db [style=dashed, label="(in-memory)"]
   h_entries -> db
+  h_findings -> db
+  h_ruling -> db
+  h_adjudication -> db
   h_sessions -> db
 
   db -> sqlite [label="FFI\n(SQLite C API)", penwidth=1.5]

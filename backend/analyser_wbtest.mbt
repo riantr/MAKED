@@ -20,6 +20,7 @@ fn analyser_one_rule() -> Analyser {
       },
     ],
     false_positive_verdict: "false positive",
+    low_confidence_word: "low",
     path: "",
   }
 }
@@ -129,6 +130,41 @@ test "a policy does not cover a finding from another analyser" {
 }
 
 ///|
+/// A policy says which of the analyser's own words is the false-positive
+/// one and which is the low-confidence one, and both are read out of the
+/// file.
+///
+/// The measurement counts by these two words, so a policy that lost one of
+/// them would leave the measurement with nothing to count by.
+test "a policy names the words the measurement counts by" {
+  let json : Json = {
+    "format": "maked.analyser.v1",
+    "analyser": "moonbit_KuiwanCodeSecurity",
+    "version": "1.0.0",
+    "false_positive_verdict": "false positive",
+    "low_confidence_word": "low",
+    "rules": [
+      {
+        "rule": "JS001",
+        "directory": "benchmarks",
+        "verdict": "false positive",
+      },
+    ],
+  }
+  match Analyser::from_json("policy.json", json, English) {
+    Rejected(reason) =>
+      fail("a policy this version understands is read: " + reason)
+    Accepted(policy) => {
+      assert_eq(policy.analyser, "moonbit_KuiwanCodeSecurity")
+      assert_eq(policy.version, "1.0.0")
+      assert_eq(policy.false_positive_verdict, "false positive")
+      assert_eq(policy.low_confidence_word, "low")
+      assert_eq(policy.rules.length(), 1)
+    }
+  }
+}
+
+///|
 /// A finding the policy does not cover is a finding the policy says nothing
 /// about, and it is not a finding the policy judged.
 test "a finding the policy does not cover carries no verdict" {
@@ -235,6 +271,7 @@ test "the count of false positives and the list of them agree" {
       },
     ],
     false_positive_verdict: "",
+    low_confidence_word: "",
     path: "",
   }
   let quiet = classify_all(silent, findings)
@@ -258,6 +295,7 @@ test "the first rule that matches wins" {
       { rule: "R1", directory: "", verdict: "general", },
     ],
     false_positive_verdict: "",
+    low_confidence_word: "",
     path: "",
   }
   assert_eq(policy.verdict_for("a", "R1", "src/special/x.js"), Some("specific"))
@@ -398,6 +436,7 @@ test "a policy that names no false-positive word counts none" {
       },
     ],
     false_positive_verdict: "",
+    low_confidence_word: "",
     path: "",
   }
   let result = classify_all(policy, [

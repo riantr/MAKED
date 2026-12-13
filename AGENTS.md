@@ -170,7 +170,7 @@ Model Context Protocol details.
   18 gates; the GitHub workflow runs the 7 that a push is checked against
   (contract, component, SAST, DAST, dependency versions, documents, README),
   and `ci.sh` runs all 18. The mutation batteries are the slow half and are
-  local: they rewrite the source and re-run the suites 243 times, which
+  local: they rewrite the source and re-run the suites 262 times, which
   is an hour of CI for a check a push does not change.
 
 - **A gate that skips is a gate that does not run.** The DAST gate used to

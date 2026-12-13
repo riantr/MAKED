@@ -508,20 +508,25 @@ fn propensity_learner() -> @dml.LearnerDispatch {
 ///|
 /// The balance of the two groups on each controlled variable.
 ///
-/// One row per variable in `confounders()`. The standardized difference is
-/// the mean gap over the pooled standard deviation, which is the number
+/// One row per controlled variable. The standardized difference is the
+/// mean gap over the pooled standard deviation, which is the number
 /// that says whether the two groups are comparable on that variable.
+///
+/// The names of the variables are the CALLER's, already in the language the
+/// reader asked for: this is the shared machinery, and the questions it
+/// answers are asked over documents here and over adjudicated findings in
+/// `adjudication.mbt`. One implementation, two questions -- so the numbers
+/// two panels show are made by the same arithmetic.
 fn balance_of(
   x_flat : Array[Double],
   d : Array[Double],
   n : Int32,
   p : Int32,
-  lang : Lang,
+  labels : Array[String],
 ) -> Array[BalanceRow] {
   let rows : Array[BalanceRow] = []
   for j in 0..<p {
-    let name = confounders()[j]
-    let label = confounder_label(name, lang)
+    let label = labels[j]
     let mut sum_t = 0.0
     let mut sum_u = 0.0
     let mut sum_t2 = 0.0
@@ -668,6 +673,23 @@ fn overlap_of(
 /// assumed could have broken it.
 ///
 /// The interval is the estimate's own interval widened by the worst-case
+
+///|
+/// A number for a sentence a person reads: three decimals, and no more.
+///
+/// The robustness value is a multiple of confounding, and the sentence that
+/// carries it is read by a person. Fifteen decimals is not more precise than
+/// the corpus behind it, and it makes the sentence unreadable -- it is the
+/// same rule the pages follow, and the one the client follows for the
+/// numbers it shows beside this sentence.
+fn reading_number(value : Double) -> String {
+  (@math.round(value * 1000.0) / 1000.0).to_string()
+}
+
+///|
+/// The sensitivity of an estimate: how wrong the estimate could be because
+/// of something the controls did not include.
+///
 /// bias, which is the question a reader is really asking -- not "how noisy
 /// is this number?" but "how wrong could this number be?".
 fn sensitivity_of(
@@ -706,11 +728,11 @@ fn sensitivity_of(
         "The estimate is exactly zero, so no confounder can change its sign."
       } else if rv > 1.0 {
         "An unobserved confounder would have to be " +
-        rv.to_string() +
+        reading_number(rv) +
         " times stronger than the ones already controlled for before it could flip this estimate."
       } else {
         "A confounder only " +
-        rv.to_string() +
+        reading_number(rv) +
         " times as strong as the ones already controlled for would be enough to flip this estimate."
       }
     Chinese =>
@@ -718,11 +740,11 @@ fn sensitivity_of(
         "估计值恰好为零，因此没有任何混杂因素能改变它的符号。"
       } else if rv > 1.0 {
         "一个未被观测到的混杂因素，必须比已经控制住的那些强" +
-        rv.to_string() +
+        reading_number(rv) +
         "倍，才可能翻转这个估计。"
       } else {
         "一个只要比已经控制住的那些强" +
-        rv.to_string() +
+        reading_number(rv) +
         "倍的混杂因素，就足以翻转这个估计。"
       }
   }
@@ -878,7 +900,13 @@ pub fn estimate_causal_effect(
   let se = model.se()
   let (ci_lower, ci_upper) = model.confint()
 
-  let balance = balance_of(x_flat, d, n, p, lang)
+  let balance = balance_of(
+    x_flat,
+    d,
+    n,
+    p,
+    confounders().map(fn(name) { confounder_label(name, lang) }),
+  )
   let overlap = overlap_of(model, d, lang)
 
   // A corpus whose two groups do not overlap cannot support an estimate.

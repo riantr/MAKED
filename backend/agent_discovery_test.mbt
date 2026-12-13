@@ -133,6 +133,36 @@ test "the instructions are the same ones the agent's server sends" {
 }
 
 ///|
+/// The discovery document says what the QA flywheel's routes are, and in
+/// what order they turn in.
+///
+/// The order is the order an agent has to use them: a round is classified,
+/// written down, ruled on, measured, and the knowledge page that carries the
+/// measurement is read. A list in another order is a list an agent can get
+/// wrong.
+test "the discovery document lists the QA flywheel's routes" {
+  let document = @backend.agent_discovery()
+  let qa = json_array(document, "qa")
+  assert_true(qa.length() >= 6)
+  for endpoint in qa {
+    assert_true(json_str(endpoint, "method") != "")
+    assert_true(json_str(endpoint, "path").has_prefix("/api/"))
+    assert_true(json_str(endpoint, "what") != "")
+  }
+  assert_eq(json_str(qa[0], "path"), "/api/classify")
+  assert_eq(json_str(qa[1], "path"), "/api/findings")
+  assert_eq(json_str(qa[3], "path"), "/api/entries/:id/adjudication")
+  assert_eq(json_str(qa[4], "path"), "/api/adjudication")
+  // The last one is the route the server REGISTERED, with the slug beside
+  // it. A path the server does not have is a route an agent cannot call.
+  assert_eq(json_str(qa[5], "path"), "/api/pages/:slug")
+  assert_true(json_str(qa[5], "what").contains("knowledge"))
+  // And the note says the order the flywheel turns in.
+  assert_true(json_str(document, "qa_note").length() > 40)
+  assert_true(json_str(document, "qa_note").contains("Knowledge page"))
+}
+
+///|
 /// The discovery document lists the plain HTTP endpoints and the files.
 ///
 /// The endpoints are for an agent that does not speak the protocol, and

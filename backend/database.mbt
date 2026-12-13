@@ -427,6 +427,22 @@ pub fn Database::all_entries(self : Database) -> Array[Entry] raise {
 }
 
 ///|
+/// One entry, by its id.
+///
+/// None when there is no such entry, so the API can answer 404 for an id
+/// that was never there rather than a 200 that pretends it found one.
+pub fn Database::entry_by_id(self : Database, id : Int64) -> Entry? raise {
+  let stmt = self.connection.prepare(
+    "SELECT " + ENTRY_COLUMNS + " FROM entries WHERE id = ?",
+  )
+  stmt.reset(clear_bindings=true)
+  stmt.bind(index=1, id)
+  let found = if stmt.step() { Some(read_entry(stmt)) } else { None }
+  stmt.finalize()
+  found
+}
+
+///|
 /// Store one entry and return it as stored, including the id SQLite assigned.
 ///
 /// `last_insert_rowid()` is a scalar SQL function, so it is read through the

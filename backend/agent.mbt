@@ -723,6 +723,68 @@ fn agent_http_endpoints() -> Array[Json] {
 }
 
 ///|
+/// The QA flywheel's own routes, for an agent that drives a round.
+///
+/// These are not the loop's tools: they are the QA loop's, and they are
+/// listed apart from the tools so that an agent reading the document can
+/// tell the two apart -- the seven tools move the subject loop, and these
+/// move a QA round through the ledger.
+///
+/// The order is the order the flywheel turns in: what the policy says
+/// about the round, the findings written down as documents, the ruling on
+/// each of them, the measurement over the rulings, and the knowledge page
+/// that carries the measurement.
+///
+/// The knowledge page is named as the route that serves it, with the slug
+/// beside it: a route the server does not register is not named here, and
+/// the page is READ rather than written -- MAKED computes the measurement
+/// when the page is read, so the agent's last step is to go and look at it.
+///
+/// The wording is the agent's own. MAKED records the rulings and does the
+/// arithmetic; it does not decide what a finding is, and it does not write
+/// the knowledge page's words.
+fn agent_qa_endpoints() -> Array[Json] {
+  [
+    {
+      "method": "GET",
+      "path": "/api/classify",
+      "query": "policy=<file>&corpus=<folder>",
+      "what": "what one analyser's policy says about a round's findings",
+    },
+    {
+      "method": "POST",
+      "path": "/api/findings",
+      "query": "policy=<file>&corpus=<folder>",
+      "what": "write the round's findings into the ledger as documents",
+    },
+    {
+      "method": "GET",
+      "path": "/api/entries",
+      "query": "",
+      "what": "the findings in the ledger, and the rulings on them",
+    },
+    {
+      "method": "PUT",
+      "path": "/api/entries/:id/adjudication",
+      "query": "",
+      "what": "rule on a finding; the body is {ruling}",
+    },
+    {
+      "method": "GET",
+      "path": "/api/adjudication",
+      "query": "analyser=<name>",
+      "what": "the effect of the round's confidence on the chance that a finding is ruled a false positive",
+    },
+    {
+      "method": "GET",
+      "path": "/api/pages/:slug",
+      "query": "",
+      "what": "read the Knowledge page (slug=knowledge): the measurement is on it",
+    },
+  ]
+}
+
+///|
 /// The files MAKED runs on, and the environment variables that name them.
 ///
 /// An agent that wants MAKED to run on its own machine, its own table or
@@ -778,6 +840,11 @@ pub fn agent_discovery() -> Json {
     "instructions": agent_instructions(),
     "tools": Json::array(agent_tools_as_json()),
     "http": Json::array(agent_http_endpoints()),
+    // The QA flywheel's routes, apart from the loop's tools: an agent that
+    // drives a round needs to know where the round's findings are written
+    // down and where the ruling on one goes.
+    "qa": Json::array(agent_qa_endpoints()),
+    "qa_note": "The QA flywheel turns in this order: classify the round, write its findings into the ledger, rule on each of them, measure the rulings, and read the Knowledge page, which carries the measurement. MAKED records the rulings and does the arithmetic; what a finding IS, is yours.",
     "files": Json::array(agent_files()),
     "note": "A file that cannot be read stops MAKED before it serves anything, and the reason is on stderr. An empty environment variable counts as unset.",
   }

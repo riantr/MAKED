@@ -8,7 +8,7 @@
 
 **An adversarial knowledge loop that shows its working.**
 
-Current release: **v0.1.10** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.10) on mooncakes.io.
+Current release: **v0.1.11** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.11) on mooncakes.io.
 
 MAKED is a five-domain ring — **Model → Data → Experience → Attack → Knowledge** — in which
 each domain is the adversarial overcoming of the one before it. The loop is driven by a
@@ -18,8 +18,8 @@ silently skipped.
 
 One ring: **34 positions × 8 slots × 272 rules**. One subject per domain, one group
 across the domains (20 states), one society for the collective (13 positions × 8 phases
-× 28 transitions). And **243 mutations** across the three suites, every one of which has
-to be accounted for — 242 killed by the tests, one deliberately equivalent.
+× 28 transitions). And **262 mutations** across the three suites, every one of which has
+to be accounted for — 261 killed by the tests, one deliberately equivalent.
 
 Three layers sit on that ring:
 
@@ -111,6 +111,20 @@ Protocol over stdio or HTTP.
   DoubleML, with the treatment, the outcome, the controlled variables, the
   balance table, the overlap and the sensitivity all reported.
 
+* **Two scanners' reports, joined**
+
+  `GET /api/duel` reads two rounds' reports and says where the two sides do not
+  agree: the sites only one side reported, and the sites both reported and
+  judged differently.
+
+* **A round you can measure**
+
+  One analyser's policy says what its rules mean in which directory; the round's
+  findings are written into the ledger as documents, each one takes a ruling, and
+  the measurement says what the analyser's own low-confidence band does to the
+  chance of a false-positive ruling — holding the finding's class constant, and
+  reporting the interval, the balance, the overlap and the sensitivity beside it.
+
 * **Explorations you can take away**
 
   Named sessions whose every step records why it was possible; replay, branch,
@@ -178,6 +192,7 @@ reader can tell before building on it whether a gap is one they can live with.
 | The corpus | reads arxiv, an RSS feed, or a folder of your own files | it reads the corpus it is given and nothing else — it does not search, and it does not follow a link out of a document |
 | The collective | the society layer, with its own vocabulary file and the gaps it reports out loud | the vocabulary file is written in English; the Chinese names it answers with are pyroduct's own |
 | The causal estimate | DoubleML: the treatment, the outcome, the controlled variables, the balance table, the overlap and the sensitivity | it is an estimate over the corpus you gave it, and it reports what it rests on rather than a conclusion |
+| A scanner round | the duel, the classifier and the flywheel: two readings joined, one analyser's policy read, the round's findings written down, ruled on and measured | it runs no scanner and judges no code: the reports are written down by the round, the rulings by whoever makes them, and this reads the two and does the arithmetic |
 | The pages and the workspace | ten pages, and records you write, correct and remove | there is no auth: anyone who can reach the port can read and delete every entry |
 | The agent's server | seven tools over the protocol, and the same questions over plain HTTP | it answers for this server alone — it is not a client of anybody else's |
 | The browser app | one single-page app that routes among the ten pages, served by the same process | no second web server and no CORS configuration: the API and the pages are one origin |
@@ -199,9 +214,10 @@ The absences a reader should know about before they build on this:
 - **No hosted demo.** Nothing in the tree puts MAKED on a public host. The
   `Dockerfile` and `docker-compose.yml` run it locally, and the ways in are those or
   `moon run` from source.
-- **No second machine to be measured against.** The loop is one machine over one corpus.
-  There is no duel, no opponent, and no endpoint that runs two machines over the same
-  documents.
+- **No second machine to be measured against.** The loop is one machine over one corpus,
+  and the duel joins two *readings* of the same sites rather than two machines: MAKED
+  runs no scanner, so two scanners' reports are two corpora it reads and joins, not two
+  machines it drives side by side.
 - **No streaming.** Every answer is a complete answer, and the export is a whole
   document rather than the beginning of one.
 
@@ -218,7 +234,7 @@ Then add the package you want to your `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/MAKED/backend@0.1.10" @maked,
+  "riantr/MAKED/backend@0.1.11" @maked,
 }
 ```
 
@@ -300,7 +316,7 @@ reader to discover.
 
 ### What the release was checked on
 
-`moon 0.1.20261126` (`moonc v1.0.0-rc1`) — the toolchain this tree is written
+`moon 0.1.20261207` (`moonc v1.0.0-rc2+ca74ebe6d`) — the toolchain this tree is written
 against, and the one every number in this file was measured on.
 
 The workflow installs the toolchain from the official install script, which
@@ -364,7 +380,7 @@ builds.
 
 **v0.1.10 is that version, and a consumer has built it.** In a folder of its
 own, with no MAKED source in it, `moon add riantr/MAKED` resolved the newest
-release and pinned `riantr/MAKED@0.1.10`; `moon check --target native` reported
+release and pinned it at 0.1.10; `moon check --target native` reported
 no errors, and `moon run` printed `0.1.10` — the version the published package
 reports about itself. The same consumer with a call that cannot exist goes red
 (`Error: [4021]`, one error), so the green is a check that has the power to say
@@ -385,6 +401,50 @@ are the ones the registry has now. Refreshing the index is not the same thing
 as moving the pin: `moon update` leaves `moon.mod` where it is, and the
 upgrade is `moon add --upgrade <package>@<version>` — a change to the tree,
 which goes through the gates like any other.
+
+### What changed in 0.1.11
+
+Seven changes, and **none of them breaks the published surface**:
+
+- **Two rounds' reports can be joined.** `GET /api/duel` reads two corpora and says where
+  the two sides do not agree: the sites only one side reported, and the sites both of them
+  reported and judged differently. The site is the key — the tree, the path and the line
+  — because two scanners do not use the same rule ids. A side that is missing, or a side
+  that names no site, is refused with a reason: a duel that did not happen is not a duel
+  that found nothing.
+- **A policy can say what one rule means in one directory.** `GET /api/classify` reads one
+  analyser's policy — `maked.analyser.v1`: a rule, a directory and a verdict — and applies
+  it to a round's reports. A finding the policy does not cover carries **no verdict**, not
+  a default, and is reported as uncovered; a policy is about one analyser at one version,
+  so it says nothing about another analyser's findings even when the rule ids match.
+- **A round can be written down, ruled on, and measured.** `POST /api/findings` writes the
+  round's findings into the ledger as documents, one entry per finding the policy covers;
+  `PUT /api/entries/:id/adjudication` writes the ruling **over** the entry, at the head of
+  its body, so the round's own verdict and the reader's correction sit side by side; and
+  `GET /api/adjudication` measures the rulings. Over the eighty-one findings of the
+  round that were ruled on, the effect is **0.223** — the low-confidence band
+  raises the chance of a false-positive ruling by about twenty-two points — with a standard
+  error of 0.092 and an interval of [0.043, 0.403], holding the finding's class constant.
+- **The measurement says what it rests on.** It answers with the estimate, its interval,
+  the balance of the two groups, whether they overlap at all, and how wrong the estimate
+  could be because of something the controls did not include — and it refuses, with its
+  own reason, when the ledger cannot answer: nothing adjudicated, too few findings, two
+  vocabularies, no contrast, or groups that do not overlap.
+- **The policy names the band the measurement treats against.** A policy says which of its
+  own words is the false-positive one and which is the low-confidence one, so the treated
+  group is the analyser's word and not MAKED's. A policy that names no such word cannot be
+  measured against, and the measurement says so rather than picking a band of its own.
+- **The Knowledge page carries the measurement.** It is a section of the page and not a
+  replacement for it, and it is computed from the ledger when the page is read — so the
+  page and the route cannot disagree about it.
+- **The refusals name which side failed.** A policy that is not there, a corpus that is
+  not there, a side that could not be read, a ruling that names nothing: each is refused
+  with its own reason, in the language the request asked for, over the wire.
+
+MAKED's own published API is unchanged in shape: every route that existed before still
+answers as it did, and the three new ones are additions to a map that already had
+forty-three entries. What moved is what a reader can ask — a round can now be written
+down, ruled on and measured, and the answer says what it rests on.
 
 ### What changed in 0.1.10
 
@@ -489,11 +549,11 @@ version it resolved; `moon.pkg` names the **package** inside a module and takes
 spelling — it is an import the toolchain cannot find:
 
 ```
-Cannot find import 'riantr/MAKED/backend@0.1.10' in my/app
+Cannot find import 'riantr/MAKED/backend@0.1.11' in my/app
 ```
 
 For the same reason there is no `@latest`: the version is parsed as semver, so
-`latest`, `^0.1.10`, `>=0.1.10` and `v0.1.10` are all rejected. A bare
+`latest`, `^0.1.11`, `>=0.1.11` and `v0.1.11` are all rejected. A bare
 `moon add riantr/MAKED` resolves the newest release and pins the concrete
 version it found — that is the "latest" this toolchain has.
 
@@ -605,6 +665,9 @@ moon run --release --target native cmd/server
 | `GET` | `/api/research/causal` | the causal estimate, and what it rests on |
 | `GET` | `/api/duel` | two corpora joined: the sites the two sides report differently |
 | `GET` | `/api/classify` | one analyser's policy applied to a round's findings |
+| `POST` | `/api/findings` | write a round's findings into the ledger, one entry per finding |
+| `PUT` | `/api/entries/:id/adjudication` | rule on one finding: the ruling is written over the entry |
+| `GET` | `/api/adjudication` | the false-positive rate the adjudicated findings say, and what it rests on |
 | `GET` | `/api/society` | the collective: where it stands, what it can do |
 | `POST` | `/api/society/step` | take a move for the collective |
 
@@ -859,6 +922,8 @@ MAKED_moonbit/
 │   ├── duel.mbt                      # the duel: two readings, and where they disagree
 │   ├── analyser.mbt                   # the analyser's machine file: what its rules mean, at one version
 │   ├── classifier.mbt                 # the classifier: what the policy says about each finding
+│   ├── findings.mbt                   # the round's findings, and the documents they become
+│   ├── adjudication.mbt               # the measurement over the findings that have been ruled on
 │   ├── datafile.mbt                  # a file that may be JSON or YAML
 │   ├── causal.mbt                    # the causal estimate
 │   ├── narration.mbt                 # the sentences
@@ -867,8 +932,8 @@ MAKED_moonbit/
 │   ├── metrics.mbt                   # the measures, in both languages
 │   ├── session.mbt                   # explorations, timelines, exports
 │   ├── database.mbt                  # SQLite
-│   ├── *_test.mbt                    # 469 tests
-│   └── *_wbtest.mbt                  # 49 tests
+│   ├── *_test.mbt                    # 471 tests
+│   └── *_wbtest.mbt                  # 78 tests
 ├── frontend/                         # the single-page app (js)
 │   ├── app.mbt                       # the TEA loop and the messages
 │   ├── i18n.mbt                      # the words the client owns
@@ -898,11 +963,11 @@ MAKED_moonbit/
 │   └── notes/                        # the corpus the local example names
 │       └── failed-launch.md
 ├── tools/
-│   ├── integration-test.ps1          # 541 checks against a running server
-│   ├── mutate-backend.ps1            # 162 mutations of the backend
+│   ├── integration-test.ps1          # 630 checks against a running server
+│   ├── mutate-backend.ps1            # 181 mutations of the backend
 │   ├── mutate-frontend.ps1           # 65 mutations of the frontend
 │   ├── mutate-loop.ps1               # 16 mutations of the loop
-│   ├── check-mutation-anchors.ps1    # 243 anchors, and whether any is dead
+│   ├── check-mutation-anchors.ps1    # 262 anchors, and whether any is dead
 │   ├── check-readme.ps1              # the claims this document states, against the tree
 │   ├── check-readme.sh               # the same gate, in bash
 │   ├── check-docs.ps1                # the other documents' claims, against the tree
@@ -1315,6 +1380,7 @@ policy is named by the request that asks the question.
   "analyser": "moonbit_KuiwanCodeSecurity",
   "version": "1.0.0",
   "false_positive_verdict": "false positive",
+  "low_confidence_word": "low",
   "rules": [
     { "rule": "JS001", "directory": "benchmarks/owasp-subset/safe", "verdict": "false positive" }
   ]
@@ -1329,6 +1395,12 @@ and the rule about `src` is not about `lib/src`.
 The policy says which of **its own** words is the false-positive one, and the count is
 made by that word. A policy that names none counts no false positives at all, because
 a rate of zero that came from not knowing what to count is not a rate of zero.
+
+It says a second word as well: **the word its analyser calls a low confidence**. That
+word is what the measurement treats against — the findings the analyser was unsure
+about are the treated group — so the word is the analyser's, not MAKED's. A policy
+that names no such word cannot be measured against, and the measurement says so rather
+than picking a band of its own.
 
 A finding the policy does not cover carries **no verdict** — not "false positive", not
 a default. It is reported as uncovered, and the answer says how many there were, so a
@@ -1347,6 +1419,83 @@ request asked for, because the reader of a policy file is the person who edits i
 **MAKED runs nothing here either.** The findings were written down by the round; this
 reads them and asks the policy what they mean. The same folder and the same file give
 the same answer on any machine, with no clock and no network.
+
+### The flywheel: a round, a ledger and a measurement
+
+The classifier answers a question about one finding. The flywheel asks a question about
+a **round**: *is the analyser's own confidence band worth anything?* Three routes, in
+this order.
+
+**1. Write the round down.** `POST /api/findings?policy=<file>&corpus=<folder>`
+
+Every finding the policy covers becomes one entry in the ledger, in the Experience
+domain. **The entry IS the document**: the round's own front matter — `TREE`, `RULE`,
+`PATH`, `LINE`, `COLUMN`, `CONFIDENCE`, `CLASS`, `VERDICT`, `SLOT` — and the policy's
+lines — `POLICY`, `POLICY_VERSION`, `POLICY_VERDICT`, `FALSE_POSITIVE_WORD`,
+`LOW_CONFIDENCE_WORD` — titled by the site, with the round's own prose underneath.
+
+The ledger is a record and not a log: a finding already in it is not written twice, and
+the answer says how many were already there. The key is the site, the rule and the
+policy — the same site under a different policy is a different claim about it, and
+belongs in the ledger as its own entry.
+
+**2. Rule on it.** `PUT /api/entries/:id/adjudication` with `{"ruling": "false positive"}`
+
+The ruling is written **over** the entry, at the head of its body under `RULING:`. The
+round's own front matter stays where it was, so a reader of the ledger sees a claim and
+its correction side by side — and the round's verdict and the policy's verdict are two
+different verdicts, and where they differ is where the policy wants revising. A second
+ruling replaces the first: the reader takes the first match, so two rulings in one body
+would leave the reader reading the older one.
+
+**3. Measure the rulings.** `GET /api/adjudication`
+
+The treatment is the round's confidence — the findings the analyser was unsure about,
+which is the band the policy names — and the outcome is the ruling. The effect is what
+the confidence band makes to the chance that a finding is ruled a false positive,
+holding the finding's class constant.
+
+**Why the class and not the slot.** Measured over the eighty-one findings of one round
+that were ruled on, the slot carried the ruling completely: every `act` finding was
+ruled a false positive (all fifty-seven of them), every `hold` one by design (twenty),
+every `unveil` one a true positive (four). Controlling for the slot would be
+controlling for the outcome, and the estimate would be arithmetic about nothing. The
+class does not carry it — a benchmark is sometimes a false positive and sometimes a
+true one — so the class is what the measurement holds constant. The answer carries the
+slot counts beside the estimate, so a reader can see for themselves what the slot
+carries.
+
+**What it says.** Over the eighty-one adjudicated findings, twenty-six of them
+treated, the effect is **0.223**: the low-confidence band raises the chance of a
+false-positive ruling by about twenty-two points, with a standard error of 0.092 and an
+interval of [0.043, 0.403]. The crude gap is the same size — 84.6% of the low band
+against 63.6% of the high band, twenty-one points.
+
+**And what it rests on.** Inside a class the gap is much smaller: **+1.00** for the
+benchmark directory, **+0.18** for the other sites, **−0.10** for the product code and
+**0.00** for the examples. The two groups are not balanced on the benchmark class
+either — ten of the twenty-six treated findings are benchmarks, against four of the
+fifty-five untreated ones — and the sensitivity says that a confounder a quarter as
+strong as the ones already controlled for would be enough to flip the estimate. The
+honest reading is therefore: the band is not worth nothing, but most of its apparent
+power on this round is the benchmark directory's, and the estimate that holds the class
+constant is the one to read.
+
+**Where the answer is read.** The Knowledge page carries the measurement, and it is
+computed from the ledger when the page is read — so the page and the route cannot
+disagree about it. The measurement is a **section** of the page and not a replacement
+for it: the page's own words and the reader's correction stay where they were.
+
+**MAKED runs nothing here either.** The findings were written down by the round, and
+the rulings are put there by whoever adjudicated them; this reads them and does
+arithmetic. The same folder, the same policy and the same ledger give the same
+entries, and the same entries give the same measurement, on any machine, with no clock
+and no network. A ledger with nothing adjudicated, a ledger too small to estimate
+over, a ledger whose findings were judged under two different vocabularies, a ledger
+with no contrast in it and a pair of groups that do not overlap are five different
+facts, and the measurement refuses each of them with its own reason rather than
+answering with a number it cannot stand behind.
+
 
 ### A vocabulary of your own
 
@@ -1459,24 +1608,24 @@ views, once from the stylesheet — and prints the classes that have no rule by
 name. An id is not a class, and neither is the label that points at one, so the
 form fields are not demanded to carry rules they do not need.
 
-**Current release**: v0.1.10 · **Repository**: <https://github.com/riantr/MAKED>
+**Current release**: v0.1.11 · **Repository**: <https://github.com/riantr/MAKED>
 
 ### Test and gate counts
 
 | What | How many | How it is checked |
 |---|---|---|
-| Backend tests | 518 | `moon test --target native backend` |
+| Backend tests | 549 | `moon test --target native backend` |
 | Frontend tests | 185 | `moon test --target js frontend` |
-| Integration checks | 541 | `tools/integration-test.ps1` — against a server that is really running |
-| Backend mutations | 162 | `tools/mutate-backend.ps1` |
+| Integration checks | 630 | `tools/integration-test.ps1` — against a server that is really running |
+| Backend mutations | 181 | `tools/mutate-backend.ps1` |
 | Frontend mutations | 65 | `tools/mutate-frontend.ps1` |
 | Loop mutations | 16 | `tools/mutate-loop.ps1` |
-| Mutation anchors | 243 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
+| Mutation anchors | 262 | `tools/check-mutation-anchors.ps1` — and whether any is dead |
 | CI gates | 18 | `ci.sh` |
 
 The eighteen are the gates in `ci.sh`, and the CI workflow runs nine of them. The
 three mutation batteries are not among the eighteen: they rewrite the source and
-re-run the suites 243 times, which is an hour of work, and they are run by hand.
+re-run the suites 262 times, which is an hour of work, and they are run by hand.
 
 ## Verification
 
@@ -1496,8 +1645,8 @@ On top of the two suites, a run has these:
 
 | What | How | What it establishes |
 |---|---|---|
-| The integration suite | `tools/integration-test.ps1` — 541 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
-| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 243 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
+| The integration suite | `tools/integration-test.ps1` — 630 checks against a server that is really running | the HTTP surface answers as this file says, and not only in the unit tests |
+| The mutation batteries | `tools/mutate-backend.ps1`, `tools/mutate-frontend.ps1`, `tools/mutate-loop.ps1` — 262 mutations | the tests pin the behaviour: a mutation that survives is a behaviour nothing pins |
 | The document gates | `tools/check-readme.sh` and `tools/check-readme.ps1`, `tools/check-docs.sh` and `tools/check-docs.ps1` | the claims in this file and in the architecture documents are the tree's |
 | The anchor gate | `tools/check-mutation-anchors.ps1` | every mutation points at a line the code still has, so a survivor means something |
 | The dependency check | `tools/dep-check.sh --strict` | the pins in `moon.mod` are the registry's newest |

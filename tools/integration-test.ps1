@@ -2303,6 +2303,219 @@ The round read this site's code and judged it.
       ((Field $chinesePolicyBody "reason") -like ("*" + $zhFormat + "*"))
   }
 
+  # The flywheel: the findings as documents, the ruling written over them,
+  # and the measurement over the rulings.
+  #
+  # Nothing here runs an analyser: the findings are files the round wrote
+  # down and the policy is a file somebody edited. What is checked here is
+  # that the whole way round survives the wire -- that the findings become
+  # entries, that a second run over the same round does not make a second
+  # copy of them, that a ruling is written over an entry rather than beside
+  # it, and that the measurement over the rulings comes back as a number
+  # with its controls named.
+  function Test-Flywheel {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $findingsDir = Join-Path $tempDir "maked_integration_flywheel_findings"
+    New-Item -ItemType Directory -Path $findingsDir -Force | Out-Null
+    $policyFile = Join-Path $tempDir "maked_integration_flywheel_policy.json"
+
+    $report = @"
+# {0} {1} {2}:{3}
+
+TREE: {0}
+RULE: {1}
+PATH: {2}
+LINE: {3}
+COLUMN: 8
+CONFIDENCE: {4}
+CLASS: {5}
+VERDICT: {6}
+SLOT: {7}
+
+The round read this site's code and judged it.
+"@
+
+    # Sixteen findings the policy covers: two classes, and inside each of
+    # them four findings the round was unsure about and four it was sure
+    # about. The classes are what the measurement holds constant, and the
+    # confidence band is what it compares.
+    $index = 0
+    foreach ($class in @("bench", "product")) {
+      foreach ($confidence in @("low", "high")) {
+        foreach ($n in 1..4) {
+          $index += 1
+          [System.IO.File]::WriteAllText(
+            (Join-Path $findingsDir ("safe-" + $index + ".md")),
+            ($report -f "scanner1", "R1", ("benchmarks/safe/safe-" + $index + ".js"), "$index", $confidence, $class, "false positive", "act"),
+            $utf8)
+        }
+      }
+    }
+    # And two the policy says nothing about: one in a directory it does not
+    # name, and one from another analyser.
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "uncovered.md"),
+      ($report -f "scanner1", "R1", "src/app.js", "90", "low", "product", "false positive", "act"),
+      $utf8)
+    [System.IO.File]::WriteAllText(
+      (Join-Path $findingsDir "other-analyser.md"),
+      ($report -f "scanner2", "R1", "benchmarks/safe/safe-99.js", "99", "low", "bench", "false positive", "act"),
+      $utf8)
+
+    # The policy says which of its own words is the false-positive one and
+    # which is the low-confidence one, because the measurement counts by
+    # those two words.
+    $policy = @"
+{
+  "format": "maked.analyser.v1",
+  "analyser": "scanner1",
+  "version": "1.0.0",
+  "false_positive_verdict": "false positive",
+  "low_confidence_word": "low",
+  "rules": [
+    { "rule": "R1", "directory": "benchmarks/safe", "verdict": "false positive" }
+  ]
+}
+"@
+    [System.IO.File]::WriteAllText($policyFile, $policy, $utf8)
+
+    $findingsPath = [System.Uri]::EscapeDataString(($findingsDir -replace '\\', '/'))
+    $policyPath = [System.Uri]::EscapeDataString(($policyFile -replace '\\', '/'))
+
+    # A write with no policy and no corpus is refused, and the refusal says
+    # what it needs.
+    $noPolicy = Invoke-Api -Method POST -Path "/api/findings?corpus=$findingsPath"
+    Assert-Status "writing the findings down with no policy is refused" 400 $noPolicy
+    $noPolicyBody = $noPolicy.Body | ConvertFrom-Json
+    Assert-True "and the refusal is named" `
+      ((Field $noPolicyBody "error") -eq "findings_need_a_policy")
+    Assert-True "and it says what it needs" `
+      ((Field $noPolicyBody "reason") -like "*policy=*")
+    $noCorpus = Invoke-Api -Method POST -Path "/api/findings?policy=$policyPath"
+    Assert-Status "writing the findings down with no corpus is refused" 400 $noCorpus
+    $noCorpusBody = $noCorpus.Body | ConvertFrom-Json
+    Assert-True "and the refusal is named" `
+      ((Field $noCorpusBody "error") -eq "findings_need_a_corpus")
+
+    # A policy that is not there is refused, and so is a corpus that is not
+    # there: a file that could not be read is not a file that says nothing.
+    $missingPolicy = [System.Uri]::EscapeDataString((($tempDir -replace '\\', '/') + "/maked_integration_flywheel_missing.json"))
+    $unreadablePolicy = Invoke-Api -Method POST -Path "/api/findings?policy=$missingPolicy&corpus=$findingsPath"
+    Assert-Status "writing the findings down with a policy that is not there is refused" 400 $unreadablePolicy
+    $unreadablePolicyBody = $unreadablePolicy.Body | ConvertFrom-Json
+    Assert-True "and the failure is named" `
+      ((Field $unreadablePolicyBody "error") -eq "findings_policy_unreadable")
+    $missingCorpus = [System.Uri]::EscapeDataString((($tempDir -replace '\\', '/') + "/maked_integration_flywheel_missing"))
+    $unreadableCorpus = Invoke-Api -Method POST -Path "/api/findings?policy=$policyPath&corpus=$missingCorpus"
+    Assert-Status "writing the findings down with a corpus that is not there is refused" 400 $unreadableCorpus
+    $unreadableCorpusBody = $unreadableCorpus.Body | ConvertFrom-Json
+    Assert-True "and the failure is named" `
+      ((Field $unreadableCorpusBody "error") -eq "findings_corpus_unreadable")
+
+    # And now the round itself.
+    $written = Invoke-Api -Method POST -Path "/api/findings?policy=$policyPath&corpus=$findingsPath"
+    Assert-Status "the findings are written into the ledger" 200 $written
+    $writtenBody = $written.Body | ConvertFrom-Json
+    Assert-Field "and it says how many findings the round produced" $writtenBody "findings" 18
+    Assert-Field "and how many the policy covered" $writtenBody "classified" 16
+    Assert-Field "and how many it did not" $writtenBody "uncovered" 2
+    Assert-Field "and how many of the covered ones are false positives" $writtenBody "false_positives" 16
+    Assert-Field "and how many entries were written" $writtenBody "written" 16
+    Assert-Field "and none of them was already there" $writtenBody "already_there" 0
+
+    # The findings are in the ledger as documents: one entry per finding,
+    # in the Experience domain, titled by the site.
+    $entries = @(Field $writtenBody "entries")
+    Assert-True "and every entry is carried" ($entries.Count -eq 16)
+    $ledger = Get-Json "/api/entries"
+    $ledgerEntries = @(Field $ledger "entries")
+    $writtenIds = @($entries | ForEach-Object { $_.id })
+    $inLedger = @($ledgerEntries | Where-Object { $writtenIds -contains $_.id })
+    Assert-True "and every one of them is in the ledger" ($inLedger.Count -eq 16)
+    Assert-True "and it is in the Experience domain" ($inLedger[0].domain -eq "E")
+    Assert-True "and its title is the site" ($inLedger[0].title -like "*benchmarks/safe/safe-*")
+    Assert-True "and its body carries the round's front matter" ($inLedger[0].body -like "*CLASS:*")
+    Assert-True "and the policy's verdict" ($inLedger[0].body -like "*POLICY_VERDICT:*")
+    Assert-True "and the words the measurement counts by" ($inLedger[0].body -like "*FALSE_POSITIVE_WORD:*")
+    Assert-True "and the band the measurement compares" ($inLedger[0].body -like "*LOW_CONFIDENCE_WORD:*")
+
+    # The ledger is a record, not a log: a second run over the same round
+    # writes nothing and says how much was already there.
+    $again = Invoke-Api -Method POST -Path "/api/findings?policy=$policyPath&corpus=$findingsPath"
+    Assert-Status "the same round written down again is answered" 200 $again
+    $againBody = $again.Body | ConvertFrom-Json
+    Assert-Field "and it writes nothing" $againBody "written" 0
+    Assert-Field "and says how much was already there" $againBody "already_there" 16
+
+    # The ruling is written OVER the entry: the entry keeps its front
+    # matter, and the ruling is the first thing in it.
+    $first = $entries[0]
+    $ruled = Put-Json "/api/entries/$($first.id)/adjudication" @{ ruling = "false positive" }
+    Assert-Status "a ruling on a finding is a 200" 200 $ruled
+    $ruledEntry = (Field ($ruled.Body | ConvertFrom-Json) "entry")
+    Assert-True "and the entry keeps its front matter" ($ruledEntry.body -like "*CLASS:*")
+    Assert-True "and the ruling is at the head of it" ($ruledEntry.body.StartsWith("RULING: false positive"))
+
+    # A ruling with no word in it is refused: a ruling says what the finding
+    # is, and an empty one says nothing.
+    $noRuling = Put-Json "/api/entries/$($first.id)/adjudication" @{ ruling = "  " }
+    Assert-Status "a ruling with no word in it is refused" 400 $noRuling
+    $noRulingBody = $noRuling.Body | ConvertFrom-Json
+    Assert-True "and the refusal is named" `
+      ((Field $noRulingBody "error") -eq "invalid_adjudication")
+    Assert-True "and it says what a ruling needs" `
+      ((Field $noRulingBody "reason") -like "*ruling*")
+    # And a ruling on an entry that is not there is a 404.
+    $missing = Put-Json "/api/entries/999999/adjudication" @{ ruling = "false positive" }
+    Assert-Status "a ruling on a finding that is not there is a 404" 404 $missing
+
+    # Now the measurement: the ledger holds the sixteen findings and the
+    # rulings on them. The low-confidence ones are ruled false positives
+    # and the sure ones are not, so the estimate has a direction.
+    foreach ($entry in $entries) {
+      $word = if ($entry.confidence -eq "low") { "false positive" } else { "true positive" }
+      $ruling = Put-Json "/api/entries/$($entry.id)/adjudication" @{ ruling = $word }
+      Assert-Status "a ruling on every finding is a 200" 200 $ruling
+    }
+    $measurement = Get-Json "/api/adjudication"
+    Assert-Field "the measurement says how many findings were adjudicated" $measurement "adjudicated" 16
+    $effect = (Field $measurement "the_effect")
+    Assert-Field "and how many observations it used" $effect "n_obs" 16
+    Assert-Field "and how many were treated" $effect "n_treated" 8
+    Assert-True "and it says what was treated" ($effect.treatment -like "*low*")
+    Assert-True "and what was measured" ($effect.outcome -like "*false positive*")
+    Assert-True "and the estimate points the way the ledger points" ($effect.theta -gt 0.5)
+    Assert-True "and the controls are named" (@($effect.confounders).Count -eq 1)
+    Assert-True "and the two groups overlap" ($effect.overlap.overlaps)
+    Assert-True "and the balance is reported" (@($effect.balance).Count -eq 1)
+    Assert-True "and the sensitivity is reported" ($effect.sensitivity.reading -ne "")
+    # The rulings are listed, not just counted: a count that names nothing
+    # is a number nobody can check.
+    $rulings = @(Field $measurement "the_rulings")
+    Assert-True "and the rulings are listed" ($rulings.Count -eq 2)
+    # And the ledger's own shape is carried, so a reader can see what the
+    # measurement was made over.
+    Assert-True "and the classes are carried" (@(Field $measurement "the_classes").Count -eq 2)
+    Assert-True "and the slots are carried" (@(Field $measurement "the_slots").Count -ge 1)
+
+    # A measurement over a ledger with nothing adjudicated in it is refused
+    # with a reason, not answered with a zero.
+    $empty = Get-Json "/api/adjudication?analyser=someone_else"
+    Assert-Field "a ledger with nothing adjudicated says so" $empty "adjudicated" 0
+    $emptyEffect = (Field $empty "the_effect")
+    Assert-True "and the measurement refuses with a reason" `
+      ($emptyEffect.reason -like "*Nothing has been adjudicated*")
+    Assert-True "and it carries no theta, because a zero next to no data is a finding nobody made" `
+      ($null -eq $emptyEffect.theta)
+
+    # And the entries the test wrote are removed again, so the ledger the
+    # rest of the suite sees is the one it started with.
+    foreach ($entry in $entries) {
+      $removed = Invoke-Api -Method DELETE -Path "/api/entries/$($entry.id)"
+      Assert-Status "a finding written by the test is removed again" 200 $removed
+    }
+  }
+
   # The Society layer: the collective, read over real HTTP.
   #
   # The machine is pyroduct's and the words are the vocabulary file's, and
@@ -2815,6 +3028,33 @@ The round read this site's code and judged it.
         ("the server answered {0}" -f $response.Status)
     }
 
+    # Every QA route the document names is a route the server serves. A 404
+    # from the route itself -- a ruling on a finding that is not there -- is
+    # not a missing route: the route's own refusal carries a reason, and the
+    # framework's 404 carries the path it could not find.
+    #
+    # The paths carry placeholders where the caller supplies an id, and the
+    # knowledge page is one of them: the route the document names is the one
+    # the server registers, so the slug is supplied here rather than the
+    # document naming a path the server does not have.
+    $qa = @(Field $document "qa")
+    Assert-True "and it lists the QA flywheel's routes" ($qa.Count -ge 6)
+    foreach ($endpoint in $qa) {
+      $path = [string](Field $endpoint "path")
+      $method = [string](Field $endpoint "method")
+      $path = $path.Replace(":id", "$sessionId").Replace(":slug", "knowledge")
+      $response = Invoke-Api -Method $method -Path $path -Body "{}"
+      $missing = $false
+      if ($response.Status -eq 404) {
+        $qaBody = $null
+        try { $qaBody = $response.Body | ConvertFrom-Json } catch { }
+        $missing = ($null -eq (Field $qaBody "reason"))
+      }
+      Assert-True ("and the server serves {0} {1}" -f $method, $path) `
+        (-not $missing) `
+        ("the server answered {0}" -f $response.Status)
+    }
+
     # The instructions file an agent reads in the repository has to name
     # the same tools. It is a file, so it can fall behind the code without
     # anything failing -- which is exactly why it is checked here.
@@ -2925,6 +3165,10 @@ The round read this site's code and judged it.
   Write-Host ""
   Write-Host "-- the classifier"
   Test-Classify
+
+  Write-Host ""
+  Write-Host "-- the flywheel"
+  Test-Flywheel
 
   Write-Host ""
   Write-Host "-- the collective"
