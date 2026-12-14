@@ -154,14 +154,21 @@ MAKED_PORT="$PORT" MAKED_DB="$DB" "$SERVER_BIN" > "$LOG" 2>&1 &
 SERVER_PID=$!
 
 # Wait for the server to be ready.
+#
+# The process is asked first, and the port second, on every pass. A server
+# that could not bind its port exits at once, and the 200 the port keeps
+# answering belongs to whatever already held it -- so a probe that asks only
+# "did /api/status answer" says yes to a stranger and the run then measures a
+# server it did not start. The PowerShell twin asks the same two questions in
+# the same order, and it learned them the same way.
 for i in $(seq 1 30); do
-  if curl -sf --max-time 2 "http://127.0.0.1:$PORT/api/status" >/dev/null 2>&1; then
-    break
-  fi
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
     echo "FAIL: the server exited before it answered"
     cat "$LOG" 2>/dev/null | tail -20
     exit 1
+  fi
+  if curl -sf --max-time 2 "http://127.0.0.1:$PORT/api/status" >/dev/null 2>&1; then
+    break
   fi
   if [ "$i" = "30" ]; then
     echo "FAIL: the server did not answer within 30 seconds"

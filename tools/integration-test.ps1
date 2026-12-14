@@ -465,7 +465,92 @@ if (Test-Path (Join-Path $repo "frontend/dist/main.js")) {
   Copy-Item (Join-Path $repo "frontend/dist/main.js") $dist
 }
 
+# --- the port a section runs on, and the process that owns it ----------------
+#
+# Every section below that needs a server of its own asks this counter for a
+# port instead of adding an offset to $Port. An offset is a number, and two
+# sections given the same number is a section that can pass while measuring
+# somebody else's server: this file used to hand `$Port + 3` to both the
+# machine switch and the research table, and `$Port + 6` to both the
+# collective and the other language. A counter cannot hand out the same number
+# twice, so adding a section later cannot quietly collide with one that is
+# already here.
+#
+# The offsets were not the whole of it, though, and unique ports are not the
+# whole of the fix. What actually goes wrong is not two sections of one run
+# fighting over a port -- it is *any* process already holding the port. The
+# server that fails to bind **exits**, the process that owns the port keeps
+# answering, and a readiness probe that asks only "did /api/status answer
+# 200" cannot tell the two apart. The old probe declared that server ready and
+# the section then read a different server's answers, which is how a run
+# reported "the machines on offer are listed" as a failure while the machine
+# switch's own step went through. So a port is checked before it is used, and
+# the probe asks a second question: did the process *we* started survive.
+#
+# These are defined here, above the first server, because the first thing that
+# needs them is the check on the port the whole suite hangs off.
+$script:nextTestPort = $Port + 1
+
+# Is something already listening on this port?
+#
+# Asked by connecting, not by binding. A bind test has to get
+# `ExclusiveAddressUse` right and can refuse a port the server itself would
+# take -- and a check that refuses ports the server can use breaks the suite
+# it was meant to protect. A refused connection means nothing is listening; a
+# connection that completes means something is.
+function Test-PortAnswering {
+  param([int]$Port)
+
+  $client = New-Object System.Net.Sockets.TcpClient
+  try {
+    $pending = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+    # A listening socket completes the handshake in the kernel whether or not
+    # the program behind it is looking, and a port with nobody on it refuses
+    # at once -- so this wait is only ever reached on a machine in trouble.
+    # It is a second rather than a quarter of one because the cost of being
+    # wrong here is a run that measures the wrong server.
+    if (-not $pending.AsyncWaitHandle.WaitOne(1000)) { return $false }
+    $client.EndConnect($pending)
+    return $true
+  } catch {
+    return $false
+  } finally {
+    try { $client.Close() } catch { }
+  }
+}
+
+function New-TestPort {
+  for ($i = 0; $i -lt 20; $i++) {
+    $port = $script:nextTestPort
+    $script:nextTestPort = $port + 1
+    if (-not (Test-PortAnswering $port)) { return $port }
+    # Said out loud rather than stepped over in silence: a stale server
+    # holding a port in this range is worth knowing about, and it is the very
+    # thing that made a run measure the wrong server before this check
+    # existed. Stepping over it is safe; saying nothing about it is not.
+    Write-Host ("  note: port {0} is already answering, so the next free one is used" -f $port)
+  }
+  # Twenty answers in a row is not a stale server, it is a range somebody has
+  # taken over. Said as a failure rather than thrown as an error: an error
+  # here would surface as a PowerShell exception in the middle of the suite,
+  # and the person reading it would have to work out that no test ran.
+  Write-Host ("FAIL: twenty ports in a row, from {0} onwards, were already answering" -f ($Port + 1))
+  Write-Host "  something is holding this range; find it with:"
+  Write-Host "  Get-Process -Name 'server' | Select-Object Id, StartTime"
+  exit 1
+}
+
 Write-Host "==> starting the server on port $Port"
+# The port the whole suite hangs off, checked the same way and refused rather
+# than stepped over: if something is already answering here, the server below
+# will fail to bind and exit, and everything after it would be a measurement
+# of the wrong process. Refused here, where it can still be said plainly.
+if (Test-PortAnswering $Port) {
+  Write-Host "FAIL: something is already answering on port $Port"
+  Write-Host "  a server from an earlier run may still be alive; find it with:"
+  Write-Host "  Get-Process -Name 'server' | Select-Object Id, StartTime"
+  exit 1
+}
 $env:MAKED_PORT = "$Port"
 $env:MAKED_DB = $db
 $env:MAKED_DIST = $dist
@@ -487,22 +572,69 @@ $server = Start-Process @startArgs
 function Stop-Server {
   if ($null -ne $server -and -not $server.HasExited) {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+    try { $server.WaitForExit(5000) | Out-Null } catch { }
   }
 }
 
-try {
-  $ready = $false
-  for ($i = 0; $i -lt 60; $i++) {
+# Ready means "the server we started is answering", not "something is
+# answering". A server that could not bind its port is gone within a second or
+# two, and the 200 that follows belongs to whoever already had the port; the
+# exit is checked first and on every pass, so that case fails here, named as a
+# server that would not start, instead of surfacing a dozen assertions later
+# as a server that answered strangely.
+function Wait-Served {
+  param($ServerProcess, [int]$Attempts = 60)
+
+  for ($i = 0; $i -lt $Attempts; $i++) {
     Start-Sleep -Milliseconds 250
+    if ($ServerProcess.HasExited) {
+      # Named here because the assertion that follows can only say "the
+      # server did not start", and the two reasons for that -- a port
+      # somebody else holds, and a configuration the server refused -- are
+      # told apart by whether the process is gone.
+      Write-Host ("  (the server on port {0} exited instead of answering)" -f $env:MAKED_PORT)
+      Write-Host "  (another process may hold that port, or the server refused its configuration)"
+      return $false
+    }
     $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-    if ($probe.Status -eq 200) { $ready = $true; break }
+    if ($probe.Status -eq 200) { return $true }
   }
+  return $false
+}
+
+# Stop a server and wait for it to be gone. `Stop-Process -Force` returns as
+# soon as the signal is delivered; the process still holds its port and its
+# database file for a moment after that. Waiting costs a few hundred
+# milliseconds and makes "this section is over" true rather than hoped for --
+# and it is what keeps a section's leftovers out of the next section's port.
+function Stop-TestServer {
+  param($ServerProcess, [int]$TimeoutMs = 5000)
+
+  if ($null -eq $ServerProcess) { return }
+  if (-not $ServerProcess.HasExited) {
+    Stop-Process -Id $ServerProcess.Id -Force -ErrorAction SilentlyContinue
+  }
+  try { $ServerProcess.WaitForExit($TimeoutMs) | Out-Null } catch { }
+}
+
+try {
+  $ready = Wait-Served $server
+  # Asked once more, for the message below: when nothing answered, what the
+  # probe last saw is the only description of the failure available.
+  $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
   if (-not $ready) {
     Write-Host "FAIL: the server never answered on port $Port"
     Write-Host ("  binary: {0}" -f $exe)
     Write-Host ("  exited: {0}" -f $server.HasExited)
     if ($server.HasExited) {
-      Write-Host ("  exit code: {0}" -f $server.ExitCode)
+      try { Write-Host ("  exit code: {0}" -f $server.ExitCode) } catch { }
+      # A server that could not bind its port exits at once, and the answer
+      # the port keeps giving belongs to whatever already held it. Said here
+      # because this is the one place that knows the two are different
+      # processes, and the person reading a red run should not have to work
+      # that out from a strange assertion further down.
+      Write-Host "  it exited, so what answers on that port is not this server:"
+      Write-Host "  another process holds the port, or the server refused its configuration"
     }
     Write-Host ("  probe: {0}" -f (Limit $probe.Body))
     if ($probe.Error -ne "") { Write-Host ("  probe error: {0}" -f $probe.Error) }
@@ -1291,12 +1423,7 @@ try {
     $script:base = "http://127.0.0.1:$ModelPort"
     $modelServer = Start-Process @modelArgs
     try {
-      $modelReady = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $modelReady = $true; break }
-      }
+      $modelReady = Wait-Served $modelServer
       Assert-True ("the server starts with the {0} model file" -f $Label) $modelReady
       if ($modelReady) {
         $own = (Invoke-Api -Method GET -Path "/api/model").Body | ConvertFrom-Json
@@ -1316,9 +1443,7 @@ try {
           (@($ownContinuations.continuations).Count -ge 1)
       }
     } finally {
-      if ($null -ne $modelServer -and -not $modelServer.HasExited) {
-        Stop-Process -Id $modelServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $modelServer
       $env:MAKED_MODEL = $savedModel
       $env:MAKED_PORT = $savedPort
       $env:MAKED_DB = $savedDb
@@ -1328,10 +1453,10 @@ try {
 
   Write-Host ""
   Write-Host "-- a model of your own"
-  Test-OwnModel (Join-Path $repo "models/product-iteration.json") "JSON" ($Port + 1)
+  Test-OwnModel (Join-Path $repo "models/product-iteration.json") "JSON" (New-TestPort)
   Write-Host ""
   Write-Host "-- the same model, written in YAML"
-  Test-OwnModel (Join-Path $repo "models/product-iteration.yaml") "YAML" ($Port + 2)
+  Test-OwnModel (Join-Path $repo "models/product-iteration.yaml") "YAML" (New-TestPort)
 
   # ── changing the machine while the server runs ─────────────────────────────────
   # The machine was the one thing a reader could not change without stopping the
@@ -1364,12 +1489,7 @@ try {
     $script:base = "http://127.0.0.1:$ModelPort"
     $switchServer = Start-Process @switchArgs
     try {
-      $ready = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $ready = $true; break }
-      }
+      $ready = Wait-Served $switchServer
       Assert-True "the server starts on the model file" $ready
       if (-not $ready) { return }
 
@@ -1450,9 +1570,7 @@ try {
       $oldSession = @($sessions.sessions | Where-Object { $_.id -eq $oldId })[0]
       Assert-Field "and the old exploration still names the machine it was run on" $oldSession "model" "Product iteration"
     } finally {
-      if ($null -ne $switchServer -and -not $switchServer.HasExited) {
-        Stop-Process -Id $switchServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $switchServer
       $env:MAKED_MODEL = $savedModel
       $env:MAKED_PORT = $savedPort
       $env:MAKED_DB = $savedDb
@@ -1462,7 +1580,7 @@ try {
 
   Write-Host ""
   Write-Host "-- changing the machine while the server runs"
-  Test-MachineSwitch (Join-Path $repo "models/product-iteration.json") ($Port + 3)
+  Test-MachineSwitch (Join-Path $repo "models/product-iteration.json") (New-TestPort)
 
   # ── the mapping table ─────────────────────────────────────────────────────
   # The table that says what a document means is data, and the check is that
@@ -1570,12 +1688,7 @@ try {
     $script:base = "http://127.0.0.1:$TablePort"
     $tableServer = Start-Process @tableArgs
     try {
-      $tableReady = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $tableReady = $true; break }
-      }
+      $tableReady = Wait-Served $tableServer
       Assert-True "the server starts with a table file" $tableReady
       if ($tableReady) {
         $own = Get-Json "/api/research/config"
@@ -1625,9 +1738,7 @@ try {
         Assert-True "and the file is still YAML" (-not $written.TrimStart().StartsWith("{"))
       }
     } finally {
-      if ($null -ne $tableServer -and -not $tableServer.HasExited) {
-        Stop-Process -Id $tableServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $tableServer
       $env:MAKED_MODEL = $savedModel
       $env:MAKED_RESEARCH = $savedResearch
       $env:MAKED_CORPUS = $savedCorpus
@@ -1693,12 +1804,7 @@ try {
     $script:base = "http://127.0.0.1:$CorpusPort"
     $corpusServer = Start-Process @corpusArgs
     try {
-      $corpusReady = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $corpusReady = $true; break }
-      }
+      $corpusReady = Wait-Served $corpusServer
       Assert-True "the server starts with a corpus file" $corpusReady
       if ($corpusReady) {
         $corpus = Get-Json "/api/research/corpus"
@@ -1827,9 +1933,7 @@ try {
         Assert-Contains "and it was written back to the file" $written "all:snns"
       }
     } finally {
-      if ($null -ne $corpusServer -and -not $corpusServer.HasExited) {
-        Stop-Process -Id $corpusServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $corpusServer
       $env:MAKED_CORPUS = $savedCorpus
       $env:MAKED_PORT = $savedPort
       $env:MAKED_DB = $savedDb
@@ -1897,12 +2001,7 @@ try {
     $script:base = "http://127.0.0.1:$CausalPort"
     $causalServer = Start-Process @causalArgs
     try {
-      $causalReady = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $causalReady = $true; break }
-      }
+      $causalReady = Wait-Served $causalServer
       Assert-True "the server starts with a corpus for the estimate" $causalReady
       if ($causalReady) {
         $causal = Get-Json "/api/research/causal"
@@ -1970,9 +2069,7 @@ try {
           (-not [regex]::IsMatch([string](Field (Field $body "overlap") "reading"), '[\u4e00-\u9fff]'))
       }
     } finally {
-      if ($null -ne $causalServer -and -not $causalServer.HasExited) {
-        Stop-Process -Id $causalServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $causalServer
       $env:MAKED_CORPUS = $savedCorpus
       $env:MAKED_PORT = $savedPort
       $env:MAKED_DB = $savedDb
@@ -2633,12 +2730,7 @@ The round read this site's code and judged it.
     $script:base = "http://127.0.0.1:$SocietyPort"
     $societyServer = Start-Process @societyArgs
     try {
-      $societyReady = $false
-      for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 250
-        $probe = Invoke-Api -Method GET -Path "/api/status" -TimeoutSec 2
-        if ($probe.Status -eq 200) { $societyReady = $true; break }
-      }
+      $societyReady = Wait-Served $societyServer
       Assert-True "the server starts with a vocabulary file" $societyReady
       if ($societyReady) {
         $own = Get-Json "/api/society"
@@ -2648,9 +2740,7 @@ The round read this site's code and judged it.
         Assert-ArrayLength "and the shipped vocabulary has no gaps" $own "gaps" 0
       }
     } finally {
-      if ($null -ne $societyServer -and -not $societyServer.HasExited) {
-        Stop-Process -Id $societyServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $societyServer
       $env:MAKED_SOCIETY = $savedSociety
       $env:MAKED_PORT = $savedPort
       $env:MAKED_DB = $savedDb
@@ -2670,7 +2760,6 @@ The round read this site's code and judged it.
   # different content type. A server that ignored `?lang=` would answer both
   # requests identically, which is the failure this is here to catch.
   function Test-ChineseSurface {
-    param([int]$ChinesePort)
     $english = Invoke-Api -Method GET -Path "/api/loop/status"
     Assert-Status "the loop status answers" 200 $english
     $englishBody = $english.Body | ConvertFrom-Json
@@ -2916,6 +3005,10 @@ The round read this site's code and judged it.
       $ready = $false
       for ($i = 0; $i -lt 60; $i++) {
         Start-Sleep -Milliseconds 250
+        # The same question `Wait-Served` asks of the loop server, asked of
+        # this one: a server that could not bind its port has already exited,
+        # and a 200 that arrives after that is somebody else's.
+        if ($mcpServer.HasExited) { break }
         try {
           $probe = Invoke-WebRequest @httpArgs -ErrorAction Stop
           if ([int]$probe.StatusCode -eq 200) { $httpBody = $probe.Content; $ready = $true; break }
@@ -2932,9 +3025,7 @@ The round read this site's code and judged it.
         }
       }
     } finally {
-      if ($null -ne $mcpServer -and -not $mcpServer.HasExited) {
-        Stop-Process -Id $mcpServer.Id -Force -ErrorAction SilentlyContinue
-      }
+      Stop-TestServer $mcpServer
       $env:MAKED_MCP_PORT = $savedMcpPort
       $env:MAKED_DB = $savedDb
     }
@@ -3083,8 +3174,11 @@ The round read this site's code and judged it.
   # the only place where "the environment named a file" can be checked
   # without changing what the other tests are running.
   function Test-RefusesBrokenFiles {
-    param([int]$RefusePort)
-
+    # A port per case, from the same counter every other section draws on. The
+    # four cases used to take four consecutive numbers from one starting
+    # point, which is a *range* another section can be given -- and one was:
+    # the run of four ran straight through the number the discovery document
+    # section had been handed.
     $cases = @(
       @{ Name = "the machine"; Var = "MAKED_MODEL"; File = "broken_model.json"; Text = "this is not a machine" },
       @{ Name = "the mapping table"; Var = "MAKED_RESEARCH"; File = "broken_table.yaml"; Text = "[unclosed" },
@@ -3097,8 +3191,8 @@ The round read this site's code and judged it.
     $savedPort = $env:MAKED_PORT
     $savedDb = $env:MAKED_DB
     try {
-      $port = $RefusePort
       foreach ($case in $cases) {
+        $port = New-TestPort
         foreach ($name in $vars) {
           [Environment]::SetEnvironmentVariable($name, $null)
         }
@@ -3127,7 +3221,8 @@ The round read this site's code and judged it.
           if ($server.HasExited) { $exited = $true; break }
         }
         if (-not $exited) {
-          Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          Write-Host "  (a server that should have refused started anyway on port $port)"
+          Stop-TestServer $server
         }
         Assert-True ("the server refuses to start with {0} it could not read" -f $case.Name) $exited
         $said = ""
@@ -3148,15 +3243,15 @@ The round read this site's code and judged it.
   Write-Host ""
   Write-Host "-- a table of your own"
   Test-ResearchTable (Join-Path $repo "models/product-iteration.json") `
-    (Join-Path $repo "research/product-iteration.yaml") ($Port + 3)
+    (Join-Path $repo "research/product-iteration.yaml") (New-TestPort)
 
   Write-Host ""
   Write-Host "-- a corpus of your own"
-  Test-ResearchCorpus ($Port + 4)
+  Test-ResearchCorpus (New-TestPort)
 
   Write-Host ""
   Write-Host "-- what the causal estimate rests on"
-  Test-ResearchCausal ($Port + 5)
+  Test-ResearchCausal (New-TestPort)
 
   Write-Host ""
   Write-Host "-- the duel"
@@ -3172,23 +3267,29 @@ The round read this site's code and judged it.
 
   Write-Host ""
   Write-Host "-- the collective"
-  Test-Society ($Port + 6)
+  Test-Society (New-TestPort)
 
   Write-Host ""
   Write-Host "-- the other language"
-  Test-ChineseSurface ($Port + 6)
+  # No port: this section asks the server that is already running for the
+  # same answer in another language, rather than starting one of its own. It
+  # used to be handed `$Port + 6` -- the number the collective above was also
+  # given -- and never read it, which is the kind of argument that reads like
+  # an allocation and is worse than none: the collision was invisible because
+  # the parameter did nothing.
+  Test-ChineseSurface
 
   Write-Host ""
   Write-Host "-- the agent's server"
-  Test-AgentServer ($Port + 7)
+  Test-AgentServer (New-TestPort)
 
   Write-Host ""
   Write-Host "-- the discovery document"
-  Test-AgentDiscovery ($Port + 9)
+  Test-AgentDiscovery (New-TestPort)
 
   Write-Host ""
   Write-Host "-- a file that cannot be read"
-  Test-RefusesBrokenFiles ($Port + 8)
+  Test-RefusesBrokenFiles
 } finally {
   Stop-Server
   Start-Sleep -Milliseconds 300
