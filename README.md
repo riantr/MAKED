@@ -1660,7 +1660,7 @@ proves is a gate whose silence reads as a pass. These are the gaps:
 - **No production load.** Nothing here has been run under real traffic. The gates run a
   local server and a local suite; they show that the answers are right, not that the
   server survives a crowd. No claim is made about how this behaves under load.
-- **No older toolchain.** `moon 0.1.20261126` is what was exercised. No earlier version
+- **No older toolchain.** `moon 0.1.20261207` is what was exercised. No earlier version
   has been run against this tree, and the install script serves the current release, so a
   lower bound cannot honestly be quoted. The older moonc 0.10.22 was run against the
   published 0.1.9 source, and only to show that the broken pin fails there too.
@@ -1675,9 +1675,16 @@ proves is a gate whose silence reads as a pass. These are the gaps:
 - **The third-party analysers are not gates.** `riantr/LunaFlow` and
   `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
   LunaFlow's 68 findings were checked against the source one by one, and none of them
-  was a reachable defect. The static analyser reported no actionable defect either, but
-  it stops at the first parse error in a file, and fourteen of the files it was given
-  are such a file — so its silence about them is silence, not a clean bill.
+  was a reachable defect. The static analyser — 0.7.3, run as
+  `moonx riantr/moonbit_static_analysis@latest .` — reported no actionable defect over
+  79 files, but it understood 66 of them (83.5%) and stopped 13 at their first parse
+  error: 11 on the array spread `[..items]`, one on a function value called out of a
+  list, one on a tuple pattern in a `for`. All three are syntax the compiler accepts,
+  so they are the analyser's blind spot and not defects in the tree; the 13 files are
+  where it did not look, and the 68 findings past their boundaries are counted and not
+  shown — its silence about them is silence, not a clean bill. The same run declared
+  1183 notices (scope the analyser does not analyse) and checked 528 of the 2658 call
+  sites it reached (19.8%).
 
 ## Used By
 
