@@ -1674,17 +1674,30 @@ proves is a gate whose silence reads as a pass. These are the gaps:
   why that page carries two archives of three.
 - **The third-party analysers are not gates.** `riantr/LunaFlow` and
   `riantr/moonbit_static_analysis` were run over the tree by hand, and not by the CI.
-  LunaFlow's 68 findings were checked against the source one by one, and none of them
-  was a reachable defect. The static analyser — 0.7.3, run as
-  `moonx riantr/moonbit_static_analysis@latest .` — reported no actionable defect over
-  79 files, but it understood 66 of them (83.5%) and stopped 13 at their first parse
-  error: 11 on the array spread `[..items]`, one on a function value called out of a
-  list, one on a tuple pattern in a `for`. All three are syntax the compiler accepts,
-  so they are the analyser's blind spot and not defects in the tree; the 13 files are
-  where it did not look, and the 68 findings past their boundaries are counted and not
-  shown — its silence about them is silence, not a clean bill. The same run declared
-  1183 notices (scope the analyser does not analyse) and checked 528 of the 2658 call
-  sites it reached (19.8%).
+  LunaFlow — 0.1.50, run as `moonx riantr/LunaFlow@latest . --funnel` over this tree —
+  parsed 75 files and 1704 functions, built a CFG for 600 of the 970 functions it
+  analysed, and reported 37 findings in five families: 20 INDEX-OOB, 11 TAINT-INDEX,
+  3 TAINT-INDEX-RANGE, 2 INTEGER-OVERFLOW and 1 INFINITE-LOOP (22 in project code and
+  15 in test helpers). Each of the 37 was checked against the source and none was a
+  reachable defect. Every index it flagged is bounded by a loop guard or an equality
+  check the interval domain did not carry — `i < pieces.length() - 1` in `folder_of`,
+  the length-equality return in `first_difference`, the `index_of` result in `tally` —
+  the `serve_stdio` loop leaves through `running = false` at end of input rather than a
+  `break` (closing stdin on the built `mcp.exe` exits 0), and the two overflow sites
+  are `all.length() + 1` and `i * p + j` at lengths that leave Int32 only in an array
+  no machine can hold. At its default level LunaFlow runs only the concrete layer and
+  reported 3 findings, all inside that set. Its contract level had 14 escalated
+  functions, found no contract to verify and proved nothing; no family was found by
+  two independent lenses, and 13 claims could not be decided. The static analyser —
+  0.7.3, run as `moonx riantr/moonbit_static_analysis@latest .` — reported no
+  actionable defect over 79 files, but it understood 66 of them (83.5%) and stopped 13
+  at their first parse error: 11 on the array spread `[..items]`, one on a function
+  value called out of a list, one on a tuple pattern in a `for`. All three are syntax
+  the compiler accepts, so they are the analyser's blind spot and not defects in the
+  tree; the 13 files are where it did not look, and the 68 findings past their
+  boundaries are counted and not shown — its silence about them is silence, not a clean
+  bill. The same run declared 1183 notices (scope the analyser does not analyse) and
+  checked 528 of the 2658 call sites it reached (19.8%).
 
 ## Used By
 
