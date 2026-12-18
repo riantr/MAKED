@@ -1082,7 +1082,7 @@ $mutations = @(
   @{
     name = 'the version the agent reports drifts from the module'
     file = 'backend/version.mbt'
-    old  = 'pub const MAKED_VERSION : String = "0.1.11"'
+    old  = 'pub const MAKED_VERSION : String = "0.1.12"'
     new  = 'pub const MAKED_VERSION : String = "0.1.9"'
   },
   # The duel. The join is over two readings of the same corpus, and the three

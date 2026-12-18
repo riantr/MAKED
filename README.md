@@ -8,7 +8,7 @@
 
 **An adversarial knowledge loop that shows its working.**
 
-Current release: **v0.1.11** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.11) on mooncakes.io.
+Current release: **v0.1.12** — published as [`riantr/MAKED`](https://mooncakes.io/docs/riantr/MAKED@0.1.12) on mooncakes.io.
 
 MAKED is a five-domain ring — **Model → Data → Experience → Attack → Knowledge** — in which
 each domain is the adversarial overcoming of the one before it. The loop is driven by a
@@ -234,7 +234,7 @@ Then add the package you want to your `moon.mod`:
 ```moonbit nocheck
 ///|
 import {
-  "riantr/MAKED/backend@0.1.11" @maked,
+  "riantr/MAKED/backend@0.1.12" @maked,
 }
 ```
 
@@ -402,6 +402,44 @@ as moving the pin: `moon update` leaves `moon.mod` where it is, and the
 upgrade is `moon add --upgrade <package>@<version>` — a change to the tree,
 which goes through the gates like any other.
 
+### What changed in 0.1.12
+
+Three changes, and **none of them breaks the published surface**:
+
+- **The integration suite no longer mistakes a stranger's answers for its own.**
+  `tools/integration-test.ps1` and `tools/integration-test.sh` handed out ports as
+  offsets from `-Port`, and two sections were given the same one while the four refusal
+  cases took a run of four consecutive numbers through the discovery section's port. A
+  server that cannot bind its port exits at once while the process that owns the port
+  keeps answering, so a readiness probe that only asked whether `/api/status` answered
+  200 said ready on answers it did not serve. Ports now come from a counter that cannot
+  hand the same number out twice, a port is checked before it is used, readiness asks
+  whether the process started survived and whether the port answered, a held main port
+  is refused with the command to find the process while a held section port is noted
+  and stepped over, stopping a server waits for it to be gone, and the bash twin asks
+  the two questions in the same order.
+- **The static analyser's paragraph says what it actually read.** Run as
+  `moonx riantr/moonbit_static_analysis@latest .` (0.7.3), it reported no actionable
+  defect over 79 files, understood 66 of them (83.5%) and stopped 13 at their first
+  parse error — 11 on the array spread `[..items]`, one on a function value called out
+  of a list, one on a tuple pattern in a `for`. The paragraph now names those
+  constructs, the 13 files, the 68 findings past their boundaries, 1183 notices and
+  528 of the 2658 call sites reached, and `moon 0.1.20261207` as the toolchain
+  exercised.
+- **The LunaFlow paragraph says what it found and why none of it is reachable.** Run
+  as `moonx riantr/LunaFlow@latest . --funnel` (0.1.50), it parsed 75 files and 1704
+  functions, built a CFG for 600 of the 970 functions it analysed, and reported 37
+  findings in five families: 20 INDEX-OOB, 11 TAINT-INDEX, 3 TAINT-INDEX-RANGE,
+  2 INTEGER-OVERFLOW and 1 INFINITE-LOOP — 22 in project code and 15 in test helpers.
+  Each of the 37 was checked against the source and none was a reachable defect; the
+  paragraph states the guards the interval domain dropped, the `serve_stdio` loop that
+  leaves through `running = false` at end of input (closing stdin on the built
+  `mcp.exe` exits 0), the two overflow sites beyond any array a machine can hold, the
+  3 findings of the default level, and a contract level that had 14 escalated
+  functions and no contract to verify.
+
+No route, package or public signature changed.
+
 ### What changed in 0.1.11
 
 Seven changes, and **none of them breaks the published surface**:
@@ -549,11 +587,11 @@ version it resolved; `moon.pkg` names the **package** inside a module and takes
 spelling — it is an import the toolchain cannot find:
 
 ```
-Cannot find import 'riantr/MAKED/backend@0.1.11' in my/app
+Cannot find import 'riantr/MAKED/backend@0.1.12' in my/app
 ```
 
 For the same reason there is no `@latest`: the version is parsed as semver, so
-`latest`, `^0.1.11`, `>=0.1.11` and `v0.1.11` are all rejected. A bare
+`latest`, `^0.1.12`, `>=0.1.12` and `v0.1.12` are all rejected. A bare
 `moon add riantr/MAKED` resolves the newest release and pins the concrete
 version it found — that is the "latest" this toolchain has.
 
@@ -1608,7 +1646,7 @@ views, once from the stylesheet — and prints the classes that have no rule by
 name. An id is not a class, and neither is the label that points at one, so the
 form fields are not demanded to carry rules they do not need.
 
-**Current release**: v0.1.11 · **Repository**: <https://github.com/riantr/MAKED>
+**Current release**: v0.1.12 · **Repository**: <https://github.com/riantr/MAKED>
 
 ### Test and gate counts
 
