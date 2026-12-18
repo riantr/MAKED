@@ -82,9 +82,9 @@ correction lives beside them rather than in them.
 | moonbit-community/sqlite3 | 0.2.5 | backend | `moon.mod:49` |
 | moonbit-community/yaml | 0.0.10 | backend | `moon.mod:50` |
 | moonbitlang/moonback | 0.9.0 | backend, cmd/server | `moon.mod:51` |
-| moonbitlang/pdflite | 0.4.5 | backend | `moon.mod:52` |
+| moonbitlang/pdflite | 0.4.11 | backend | `moon.mod:52` |
 | moonbitlang/x | 0.5.10 | (transitive) | `moon.mod:53` |
-| riantr/moonbit_doubleML | 0.164.71 | backend | `moon.mod:54` |
+| riantr/moonbit_doubleML | 0.164.74 | backend | `moon.mod:54` |
 | riantr/pyroduct | 0.1.35 | backend | `moon.mod:55` |
 | colmugx/mcp | 0.22.0 | cmd/mcp | `moon.mod:56` |
 

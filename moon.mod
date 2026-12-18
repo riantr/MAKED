@@ -49,9 +49,9 @@ import {
   "moonbit-community/sqlite3@0.2.5",
   "moonbit-community/yaml@0.0.10",
   "moonbitlang/moonback@0.9.0",
-  "moonbitlang/pdflite@0.4.5",
+  "moonbitlang/pdflite@0.4.11",
   "moonbitlang/x@0.5.10",
-  "riantr/moonbit_doubleML@0.164.71",
+  "riantr/moonbit_doubleML@0.164.74",
   "riantr/pyroduct@0.1.35",
   "colmugx/mcp@0.22.0",
 }

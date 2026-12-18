@@ -36,9 +36,9 @@ moonbitlang/moonback@0.9.0          ← HTTP server framework
 moonbit-community/sqlite3@0.2.5     ← SQLite FFI bindings
 moonbit-community/rabbita@0.18.0    ← Elm-style SPA framework
 moonbit-community/yaml@0.0.10       ← The mapping table's syntax
-moonbitlang/pdflite@0.4.5           ← Markdown export
+moonbitlang/pdflite@0.4.11          ← Markdown export
 moonbitlang/x@0.5.10                ← Utility library (transitive)
-riantr/moonbit_doubleML@0.164.71   ← The causal estimate
+riantr/moonbit_doubleML@0.164.74   ← The causal estimate
 riantr/pyroduct@0.1.35              ← The state machine and the collective
 colmugx/mcp@0.22.0                  ← The agent's server
 ```

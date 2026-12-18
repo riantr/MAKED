@@ -79,8 +79,8 @@ digraph maked_components {
     sqlite3  [label="sqlite3@0.2.5\nSQLite FFI"]
     yaml     [label="yaml@0.0.10\nThe machine files"]
     rabbita  [label="rabbita@0.18.0\nrabbita/cmd, rabbita/html,\nrabbita/http, rabbita/nav,\nrabbita/sub, rabbita/svg,\nrabbita/url"]
-    pdflite  [label="pdflite@0.4.5\npdflite/markdown"]
-    doubleml [label="moonbit_doubleML@0.164.71\nThe regression the\nloop reports"]
+    pdflite  [label="pdflite@0.4.11\npdflite/markdown"]
+    doubleml [label="moonbit_doubleML@0.164.74\nThe regression the\nloop reports"]
     pyroduct [label="pyroduct@0.1.35\npyroduct/group, pyroduct/society,\npyroduct/src"]
     mcpsdk   [label="mcp@0.22.0\nmcp/protocol/tool,\nmcp/protocol/types,\nmcp/runtime"]
   }

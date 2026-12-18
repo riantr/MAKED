@@ -404,7 +404,7 @@ which goes through the gates like any other.
 
 ### What changed in 0.1.12
 
-Three changes, and **none of them breaks the published surface**:
+Four changes, and **none of them breaks the published surface**:
 
 - **The integration suite no longer mistakes a stranger's answers for its own.**
   `tools/integration-test.ps1` and `tools/integration-test.sh` handed out ports as
@@ -437,6 +437,10 @@ Three changes, and **none of them breaks the published surface**:
   `mcp.exe` exits 0), the two overflow sites beyond any array a machine can hold, the
   3 findings of the default level, and a contract level that had 14 escalated
   functions and no contract to verify.
+- **Two pins moved to what the registry names.** pdflite 0.4.5 → 0.4.11 and
+  moonbit_doubleML 0.164.71 → 0.164.74, because a release ships the dependencies the
+  registry has now: `tools/dep-check.sh --strict` fails on a release when a pin is
+  behind, and both had moved. The whole gate suite ran again with them.
 
 No route, package or public signature changed.
 
@@ -1746,7 +1750,7 @@ proves is a gate whose silence reads as a pass. These are the gaps:
   the web server, the agent's server, and the browser bundle.
 - [riantr/pyroduct](https://mooncakes.io/docs/riantr/pyroduct@0.1.35) — the
   state machine, the group states and the collective that the ring runs on.
-- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.71) —
+- [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.74) —
   the causal estimate.
 
 Outside this repository: **none that the registry knows about.** The registry
@@ -1763,7 +1767,7 @@ cannot be named.
   and the HTTP server the micro-framework sits on is
   [moonback](https://mooncakes.io/docs/moonbitlang/moonback@0.9.0).
 - The causal estimate is
-  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.71).
+  [riantr/moonbit_doubleML](https://mooncakes.io/docs/riantr/moonbit_doubleML@0.164.74).
 - The protocol the agent's server speaks is the
   [Model Context Protocol](https://modelcontextprotocol.io), version 2026-07-28.
 - The language is the [MoonBit Language Guide](https://www.moonbitlang.com/docs/).

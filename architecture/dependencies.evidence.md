@@ -19,9 +19,9 @@
 | moonbit-community/sqlite3 | 0.2.5 | `moon.mod:49` |
 | moonbit-community/yaml | 0.0.10 | `moon.mod:50` |
 | moonbitlang/moonback | 0.9.0 | `moon.mod:51` |
-| moonbitlang/pdflite | 0.4.5 | `moon.mod:52` |
+| moonbitlang/pdflite | 0.4.11 | `moon.mod:52` |
 | moonbitlang/x | 0.5.10 | `moon.mod:53` |
-| riantr/moonbit_doubleML | 0.164.71 | `moon.mod:54` |
+| riantr/moonbit_doubleML | 0.164.74 | `moon.mod:54` |
 | riantr/pyroduct | 0.1.35 | `moon.mod:55` |
 | colmugx/mcp | 0.22.0 | `moon.mod:56` |
 
